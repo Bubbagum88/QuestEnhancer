@@ -86,6 +86,11 @@ class MainHook : IXposedHookLoadPackage {
                 true
             )
         })
+        // Flags Meta's server sends only to a signed-in account (checked against an
+        // account's DeviceConfigCache); the Manager's "Accountless fixes" switch leaves them to Meta.
+        if (preferences.getBoolean("accountless_flags", true)) {
+            deviceConfigOverride.putAll(ACCOUNTLESS_FLAGS.mapValues { (_, value) -> DeviceConfigValue(value) })
+        }
         deviceConfigOverride.putAll(SYSTEMUX_OPTIONS.mapValues { (_, value) ->
             DeviceConfigValue(
                 value
@@ -612,6 +617,38 @@ class MainHook : IXposedHookLoadPackage {
 
         // settings options to enable, including secret settings
         // you can always turn them off so just enable everything
+        // Account-only flags SystemUX reads for features that work on the headset itself.
+        // Meta's server sends these only to a signed-in account (all were true in an account's
+        // SystemUX DeviceConfigCache, 2026-11-29); without one they read false. Account
+        // services (parties, Messenger, Assistant, cloud backup, surveys) are left out.
+        private val ACCOUNTLESS_FLAGS = mapOf(
+            // Pin/Unpin in the Library, and the dock loading saved pins at start
+            // (LibraryViewModel.isPinningFeatureEnabled, DynamicAppsViewModel.initializePinnedApps)
+            "oculus_systemux:oculus_sysux_aui_bar_customization" to true,
+            // the current dock layout (AnytimeUIAndroidPanelApp: narrower bar, 68 high, BarLayoutUtil)
+            "oculus_systemux:oculus_sysux_aui_ia_update" to true,
+            // larger touch areas on the control bar buttons (ControlBarViewModel.isHitSlopEnabled)
+            "oculus_systemux:oculus_systemux_controlbar_hitslop_buttons" to true,
+            // text labels under the Quick Settings buttons (QuickSettingsViewModel.getButtonLabelsEnabled)
+            "oculus_systemux:oculus_quick_settings_button_labels_toggle" to true,
+            // a notification toast stays while pointed at (AnytimeUIAndroidPanelApp.onHoverEnter/Exit)
+            "oculus_notifications:toast_hover_pause_available" to true,
+            // notifications grouped in the feed (NotificationFeedView mGroupNotifs)
+            "oculus_notifications:vr_notif_feed_group" to true,
+            // Library: tile move animations, search page improvements
+            "oculus_systemux:oculus_sysux_library_animations" to true,
+            "oculus_systemux:oculus_sysux_library_search_improvements" to true,
+            // Files: videos open in the immersive player (FileViewerPanelApp)
+            "oculus_mobile_system_utilities:oculus_systemux_fileviewer_use_immersive_player" to true,
+            // Files: back from a preview returns to the share panel (FileViewerViewModel)
+            "oculus_mobile_core_2022:enable_file_preview_back_to_share_panel" to true,
+            // Storage settings also list apps halfway through an update (SettingsDeviceStorageSection)
+            "oculus_shared_core:oculus_ocms_enable_in_place_installs" to true,
+            // no party lookups for Launch Together in the Library: they need an account
+            // (LibraryCopresenceHelper.initLaunchTogether)
+            "oculus_shared_systemshell:disable_copresent_library_and_prelaunch" to true,
+        )
+
         private val HAND_TRACKING_FLAGS = setOf(
             "oculus_systemux:oculus_mobile_hand2_override",
             "oculus_systemux:oculus_mobile_enable_hand_emulation_of_controllers",
@@ -695,7 +732,6 @@ class MainHook : IXposedHookLoadPackage {
             "oculus_systemux:oculus_gls" to true, // enable AR simulation mode
             "oculus_systemux:oculus_systemux_destination_ui_persistent_invite_button" to true,
             "oculus_systemux:oculus_sysux_aui_bar_3d_apps" to true, // allows 3D apps to appear on recents, not sure why this is configurable
-            "oculus_systemux:oculus_sysux_aui_bar_customization" to true, // Pin/Unpin in the Library and saved dock pins; Meta sends it only with an account
             "oculus_systemux:oculus_sysux_aui_bar_customization_drag" to true, // allows customizing drag-and-drop
             "oculus_identity_local_account_mode:local_account_display_local_apps" to true, // shows all apps in local account mode
             "oculus_systemux:oculus_mobile_aui_v2_qp_killswitch" to true, // AD BLOCKER!  YAY!

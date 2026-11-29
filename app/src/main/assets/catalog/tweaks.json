@@ -1252,6 +1252,13 @@
         },
         {
           "type": "switch",
+          "label": "Accountless fixes",
+          "hint": "Turns on the dock and Library features Meta enables only for signed-in accounts: pinning any app, the current dock layout, Quick Settings labels, toasts that wait while you point at them, grouped notifications, Library animations and search, the Files video player. Takes effect after Restart SystemUX.",
+          "preference": "accountless_flags",
+          "preferenceDefault": true
+        },
+        {
+          "type": "switch",
           "label": "Show debug bar in the dock",
           "preference": "enable_dock_debug_bar",
           "preferenceDefault": true
