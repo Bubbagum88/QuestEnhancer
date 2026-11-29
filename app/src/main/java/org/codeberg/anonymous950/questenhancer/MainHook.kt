@@ -25,6 +25,7 @@ class MainHook : IXposedHookLoadPackage {
             } catch (t: Throwable) {
                 XposedBridge.log("QuestEnhancer/CastTeardown: Horizon hook not installed: ${'$'}t")
             }
+            HookStats.install(lpparam.classLoader, "horizon", HORIZON_STATS)
             return
         }
         // vrcast: Chromecast answer bitrate (off unless its properties are set)
@@ -553,12 +554,61 @@ class MainHook : IXposedHookLoadPackage {
             preferences.getInt("dock_max_pins", DockLibraryHooks.MOST_PINNED)
         )
         LibraryTileHooks.install(lpparam.classLoader)
+        HookStats.install(lpparam.classLoader, "systemux", SYSTEMUX_STATS)
     }
 
     companion object {
         private val TAG = "MainHook"
 
         private val TARGET_PACKAGES = setOf<String?>("com.oculus.systemux")
+
+        // Methods QuestEnhancer hooks, watched by HookStats when debug.qe.hook_stats is 1.
+        // Constructors and one-time setup hooks are left out.
+        private val SYSTEMUX_STATS = listOf(
+            "com.oculus.deviceconfigclient.DeviceConfigClient#getBoolean",
+            "com.oculus.deviceconfigclient.DeviceConfigClient#getDeviceBoolean",
+            "com.oculus.deviceconfigclient.DeviceConfigClient#getDouble",
+            "com.oculus.deviceconfigclient.DeviceConfigClient#getDeviceDouble",
+            "com.oculus.deviceconfigclient.DeviceConfigClient#getLong",
+            "com.oculus.deviceconfigclient.DeviceConfigClient#getDeviceLong",
+            "com.oculus.deviceconfigclient.DeviceConfigClient#getString",
+            "com.oculus.deviceconfigclient.DeviceConfigClient#getDeviceString",
+            "com.oculus.deviceconfigclient.DeviceConfigClientUtil#shouldUpdateDeviceConfigCache",
+            "com.oculus.vrshell.panels.ShellFeatureSets#hasFeature",
+            "com.oculus.panelapp.anytimeui.bar.apps.BarAppItem#getAppRequiresLogin",
+            "com.oculus.common.status.StatusViewModel#getBatteryIcon",
+            "com.oculus.common.guardian.GuardianModule#getGuardianConfigValue",
+            "com.oculus.panelapp.anytimeui.AnytimeUIAndroidPanelApp#isDebugBarEnabled",
+            "com.oculus.panelapp.quicksettings.QuickSettingsViewModel#getCanChangeDateTime",
+            "com.oculus.panelapp.settings.ui.AndroidSettingsViewModel#isInternal",
+            "com.oculus.ocui.OCDropdown#setItems",
+            "com.oculus.panelapp.library.LibraryViewModel#addUnknownSources",
+            "com.oculus.panelapp.library.LibraryViewModel#getItems",
+            "com.oculus.panelapp.library.utils.LibraryAppUtils#hasContextMenu",
+            "com.oculus.panelapp.library.utils.LibraryFakeAppUtils#getFakeAppsForLibrary",
+            "com.oculus.panelapp.library.adapters.LibraryContentAdapter#loadImage",
+            "com.oculus.panelapp.library.fetchers.LibraryUnknownSourcesFetcher#fetchAppsSync",
+            "com.oculus.vrshell.util.FakeAppUtil${'$'}Companion#isFakeAppInLibrary",
+            "com.oculus.vrshell.util.UnknownSourcesUtil${'$'}Companion#getUnknownSources",
+            "com.oculus.vrshell.util.AppStateUtil#getPermanentUnremovableApps",
+            "com.oculus.vrshell.util.AppStateUtil#onPinnedAppStateChanged",
+            "com.oculus.libraryapi.OVRLibrary#getAllApps",
+            "com.oculus.libraryapi.OVRLibrary#getApp",
+            "com.oculus.panelapp.anytimeui.bar.apps.DynamicAppsViewModel#buildBarAppItemFromPackageName",
+            "com.oculus.panelapp.anytimeui.bar.apps.DynamicAppsViewModel#getPermanentPinnedApps",
+            "com.oculus.panelapp.anytimeui.bar.apps.DynamicAppsViewModel#getDefaultPinnedApps",
+            "com.oculus.panelapp.anytimeui.bar.apps.DynamicAppsViewModel#initializePinnedApps",
+            "com.oculus.panelapp.anytimeui.bar.apps.DynamicAppsViewModel#writeAppListPrefValue",
+        )
+
+        private val HORIZON_STATS = listOf(
+            "org.webrtc.MediaCodecVideoEncoder#setRates",
+            "org.webrtc.MediaCodecVideoEncoder#encodeTexture",
+            "org.webrtc.MediaCodecVideoEncoder#initEncode",
+            "android.media.MediaCodec#configure",
+            "android.opengl.GLES20#glClear",
+            "com.oculus.horizon.platformplugin.PlatformPluginManager#nativeStopLiveStreaming",
+        )
 
         // settings options to enable, including secret settings
         // you can always turn them off so just enable everything
