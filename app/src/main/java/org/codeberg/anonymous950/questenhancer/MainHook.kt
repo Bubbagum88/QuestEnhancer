@@ -559,6 +559,7 @@ class MainHook : IXposedHookLoadPackage {
             preferences.getInt("dock_max_pins", DockLibraryHooks.MOST_PINNED)
         )
         LibraryTileHooks.install(lpparam.classLoader)
+        SimAccountless.install(lpparam.classLoader)
         HookStats.install(lpparam.classLoader, "systemux", SYSTEMUX_STATS)
     }
 
