@@ -16,6 +16,26 @@ public final class Tiles {
         ((ImageView) tile.findViewById(R.id.icon)).setImageDrawable(app.icon);
         ((TextView) tile.findViewById(R.id.label)).setText(app.label);
         ((TextView) tile.findViewById(R.id.kind)).setText(app.vr ? "VR" : "2D");
+        tile.setContentDescription(app.label);
         return tile;
+    }
+
+    /**
+     * Resizes a bound tile and shows or hides its name and VR/2D badge. The
+     * tile keeps the app's name as its content description either way.
+     */
+    public static void style(View tile, int iconDp, int widthDp, boolean showLabel, boolean showKind) {
+        float density = tile.getResources().getDisplayMetrics().density;
+        ViewGroup.LayoutParams params = tile.getLayoutParams();
+        int width = Math.round(widthDp * density);
+        if (params == null) params = new ViewGroup.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+        else params.width = width;
+        tile.setLayoutParams(params);
+        View icon = tile.findViewById(R.id.icon);
+        ViewGroup.LayoutParams iconParams = icon.getLayoutParams();
+        iconParams.width = iconParams.height = Math.round(iconDp * density);
+        icon.setLayoutParams(iconParams);
+        tile.findViewById(R.id.label).setVisibility(showLabel ? View.VISIBLE : View.GONE);
+        tile.findViewById(R.id.kind).setVisibility(showKind ? View.VISIBLE : View.GONE);
     }
 }

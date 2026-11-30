@@ -43,6 +43,10 @@ the two branches are kept separate and are not merged into each other.
   Android's usage history and launches from Quest Shell. 4 by default; pick
   0 to 8 in the dock. Pinned apps are not repeated. Long-press > Remove
   from recents.
+- **Customize the dock** (Customize button under it): pick a layout (*Row*:
+  one scrolling row; *Wrap*: tiles wrap onto more lines; *Two rows*: pins
+  above, recents below), a tile size (Small, Medium, Large), and whether
+  app names and VR/2D badges show. Reset goes back to the defaults.
 - **Launch**, **App info** and **Uninstall** (the system's uninstall prompt)
   from the long-press menu.
 - **Hide** and **Rename** (long-press). A hidden app leaves every list
@@ -134,7 +138,7 @@ file, which Android deletes with the app, so nothing is left behind.
 | Module | What it holds |
 | --- | --- |
 | `core` | The app catalog (with usage times, `Usage`), the details page, pin storage (rules in `PinOrder`, with unit tests), the shared app tile and long-press menu, and the `ShellFeature` / `ShellHost` interfaces. |
-| `feature-dock` | The pinned row. |
+| `feature-dock` | The dock: pins and recents. Layouts are swappable: each implements `DockLayout` and is listed in `DockLayouts.ALL`; style in `DockStyle` (unit tests). |
 | `feature-quicksettings` | Clock, battery, volume, Wi-Fi and Bluetooth (words in `StatusText`, with unit tests). Brightness, mic, guardian and the rest need Meta's settings and come later. |
 | `feature-settings` | Settings sections, one class each (`SettingsSection`); rules in `SettingsText`, with unit tests. `RootSection` runs root tools off the main thread; their fixed choices and commands are in `RootOptions`, with unit tests. `core` has `Root` (`su -c`). |
 | `feature-library` | The app grid with search, filter and sort (rules in `LibraryQuery`, with unit tests). |
