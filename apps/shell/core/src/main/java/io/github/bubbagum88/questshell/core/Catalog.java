@@ -1,4 +1,4 @@
-package io.github.bubbagum88.questshell;
+package io.github.bubbagum88.questshell.core;
 
 import android.content.Context;
 import android.content.Intent;
@@ -18,13 +18,13 @@ import java.util.List;
  * launcher activity, or a VR activity (category com.oculus.intent.category.VR),
  * which many Quest apps declare instead of the launcher category.
  */
-final class Catalog {
-    static final String CATEGORY_VR = "com.oculus.intent.category.VR";
+public final class Catalog {
+    public static final String CATEGORY_VR = "com.oculus.intent.category.VR";
     private static final String GEAR_VR_MODE = "com.samsung.android.vr.application.mode";
 
     private Catalog() {}
 
-    static List<AppEntry> load(Context context) {
+    public static List<AppEntry> load(Context context) {
         PackageManager pm = context.getPackageManager();
         String self = context.getPackageName();
         List<AppEntry> apps = new ArrayList<>();

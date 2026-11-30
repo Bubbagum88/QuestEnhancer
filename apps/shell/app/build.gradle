@@ -11,3 +11,10 @@ android {
         versionName '0.1'
     }
 }
+
+dependencies {
+    implementation project(':core')
+    // Features in this build (see Features.java):
+    implementation project(':feature-dock')
+    implementation project(':feature-library')
+}

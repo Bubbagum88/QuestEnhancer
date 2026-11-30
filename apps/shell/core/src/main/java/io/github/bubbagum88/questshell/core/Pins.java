@@ -1,4 +1,4 @@
-package io.github.bubbagum88.questshell;
+package io.github.bubbagum88.questshell.core;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -14,16 +14,16 @@ import java.util.List;
  * on the count and no account or server flag involved. Android deletes the
  * file when the app is uninstalled, so nothing is left behind.
  */
-final class Pins {
+public final class Pins {
     private static final String FILE = "pins";
     private static final String KEY = "packages";
     private final SharedPreferences prefs;
 
-    Pins(Context context) {
+    public Pins(Context context) {
         prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE);
     }
 
-    List<String> list() {
+    public List<String> list() {
         List<String> out = new ArrayList<>();
         try {
             JSONArray array = new JSONArray(prefs.getString(KEY, "[]"));
@@ -34,31 +34,21 @@ final class Pins {
         return out;
     }
 
-    boolean contains(String pkg) {
+    public boolean contains(String pkg) {
         return list().contains(pkg);
     }
 
-    void add(String pkg) {
-        List<String> pins = list();
-        if (!pins.contains(pkg)) pins.add(pkg);
-        save(pins);
+    public void add(String pkg) {
+        save(PinOrder.add(list(), pkg));
     }
 
-    void remove(String pkg) {
-        List<String> pins = list();
-        pins.remove(pkg);
-        save(pins);
+    public void remove(String pkg) {
+        save(PinOrder.remove(list(), pkg));
     }
 
     /** Moves a pin one place left (-1) or right (+1). */
-    void move(String pkg, int by) {
-        List<String> pins = list();
-        int from = pins.indexOf(pkg);
-        int to = from + by;
-        if (from < 0 || to < 0 || to >= pins.size()) return;
-        pins.remove(from);
-        pins.add(to, pkg);
-        save(pins);
+    public void move(String pkg, int by) {
+        save(PinOrder.move(list(), pkg, by));
     }
 
     private void save(List<String> pins) {

@@ -1,0 +1,8 @@
+plugins { id 'com.android.library' }
+
+android {
+    namespace 'io.github.bubbagum88.questshell.library'
+    compileSdk 34
+    defaultConfig { minSdk 26 }
+}
+dependencies { implementation project(':core') }
