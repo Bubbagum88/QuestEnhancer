@@ -1,12 +1,5 @@
-/.gradle
-/.idea
-/app/.gradle
-/app/.idea
-/app/build
-/app/release
-/gradle/*
-!/gradle/wrapper/
-!/gradle/libs.versions.toml
-/local.properties
-/build/reports
-/local.properties
+.gradle/
+.idea/
+build/
+*/build/
+local.properties
