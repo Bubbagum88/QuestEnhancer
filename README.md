@@ -4,7 +4,7 @@ An open-source home UI for the Oculus Quest 1: app library, dock pins and,
 over time, the settings and tweaks that QuestEnhancer adds to Meta's own
 shell today. Accountless by design, and modular.
 
-**Status: early preview (v0.1).** Built and tested by CI only; it has not
+**Status: early preview.** Built and tested by CI only; it has not
 been tried on a headset yet.
 
 This is the `shell` branch of
@@ -26,16 +26,33 @@ the two branches are kept separate and are not merged into each other.
   normal 2D app that opens as a window. Whether it can take the dock's place
   depends on VrShell, Meta's 3D shell, which we haven't studied yet.
 
-## What works today (v0.1)
+## What works today
 
 - **Library**: every installed app that can be launched, including VR apps
-  that have no normal launcher entry. Each is marked VR or 2D. System apps
-  are hidden unless "System apps" is ticked.
+  that have no normal launcher entry, each marked VR or 2D. Search by name,
+  filter (All apps, VR, 2D, Sideloaded, Store apps, System) and sort (most
+  or least recent, name A to Z or Z to A); filter and sort are remembered.
+  "All apps" leaves out system apps; the System filter shows them.
+- **Details** (long-press > Details): version, VR or 2D, where it came from
+  (Meta store, sideloaded, system), APK size, total size, install and update
+  dates, last used, and Open / App info / Uninstall.
 - **Pins**: long-press an app to pin it. Any number, in your order (Move
   left / Move right).
 - **Launch**, **App info** and **Uninstall** (the system's uninstall prompt)
   from the long-press menu.
 - The list updates when apps are installed or removed.
+
+### Usage access (optional)
+
+Recent-first sorting, "last used" and total size need Android's usage
+access, a permission you grant once. Over adb:
+
+```
+adb shell appops set io.github.bubbagum88.questshell GET_USAGE_STATS allow
+```
+
+Without it, "recent" means most recently installed or updated, and details
+say "needs usage access".
 
 ## What it will do
 
@@ -72,9 +89,9 @@ file, which Android deletes with the app, so nothing is left behind.
 
 | Module | What it holds |
 | --- | --- |
-| `core` | The app catalog, pin storage (rules in `PinOrder`, with unit tests), the shared app tile and long-press menu, and the `ShellFeature` / `ShellHost` interfaces. |
+| `core` | The app catalog (with usage times, `Usage`), the details page, pin storage (rules in `PinOrder`, with unit tests), the shared app tile and long-press menu, and the `ShellFeature` / `ShellHost` interfaces. |
 | `feature-dock` | The pinned row. |
-| `feature-library` | The app grid. |
+| `feature-library` | The app grid with search, filter and sort (rules in `LibraryQuery`, with unit tests). |
 | `app` | The window: stacks the features listed in `Features.java` and gives them the app list. |
 
 Rules:
@@ -92,7 +109,7 @@ Rules:
 Needs JDK 17, the Android SDK (platform 34) and Gradle 8.9:
 
 ```
-gradle :core:testDebugUnitTest :app:assembleDebug
+gradle testDebugUnitTest :app:assembleDebug
 ```
 
 The APK is `app/build/outputs/apk/debug/app-debug.apk`. CI runs the same
