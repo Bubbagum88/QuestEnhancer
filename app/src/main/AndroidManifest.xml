@@ -1,47 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Needed (Android 9+) to open the system's uninstall prompt. -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- Android 10 lists every installed app without extra permissions. -->
+
     <application
-        android:label="Quest Enhancer"
-        android:allowBackup="true"
-        android:hasCode="true">
+        android:label="Quest Shell"
+        android:icon="@drawable/ic_launcher"
+        android:allowBackup="false"
+        android:theme="@android:style/Theme.Material.NoActionBar">
 
-        <meta-data
-            android:name="xposedmodule"
-            android:value="true" />
-        <meta-data
-            android:name="xposedminversion"
-            android:value="93" />
-        <meta-data
-            android:name="xposedsharedprefs"
-            android:value="true" />
-        <meta-data
-            android:name="xposeddescription"
-            android:value="Various Quest 1 v50 tweaks." />
-        <meta-data
-            android:name="xposedscope"
-            android:resource="@array/xposed_scope" />
+        <meta-data android:name="com.oculus.supportedDevices" android:value="quest|quest2" />
 
-        <!-- Quest 1 Manager: a normal 2D panel, opened from the app library.
-             Landscape, and a bigger default panel than the phone-sized one
-             (VrShell reads <layout> defaultWidth/defaultHeight for 2D apps). -->
         <activity
-            android:name=".manager.ManagerActivity"
-            android:label="Quest Enhancer"
+            android:name=".MainActivity"
             android:exported="true"
-            android:screenOrientation="landscape"
-            android:resizeableActivity="true"
-            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboard|keyboardHidden|navigation|uiMode">
-            <layout
-                android:defaultWidth="1280dp"
-                android:defaultHeight="800dp"
-                android:gravity="center" />
+            android:configChanges="orientation|screenSize|keyboardHidden">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
     </application>
-
 </manifest>

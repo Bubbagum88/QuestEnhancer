@@ -1,3 +1,0 @@
-allow system_app proc_zoneinfo file { open read getattr }
-allow system_app sysfs_zram dir search
-allow system_app sysfs_zram file { open read getattr }
