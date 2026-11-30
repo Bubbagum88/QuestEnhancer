@@ -23,7 +23,7 @@ class MainHook : IXposedHookLoadPackage {
             try {
                 CastTeardownHooks.installHorizon(lpparam.classLoader)
             } catch (t: Throwable) {
-                XposedBridge.log("QuestEnhancer/CastTeardown: Horizon hook not installed: ${'$'}t")
+                XposedBridge.log("QuestEnhancer/CastTeardown: Horizon hook not installed: $t")
             }
             HookStats.install(lpparam.classLoader, "horizon", HORIZON_STATS)
             return
@@ -33,12 +33,12 @@ class MainHook : IXposedHookLoadPackage {
             try {
                 VrCastHooks.install(lpparam.classLoader)
             } catch (t: Throwable) {
-                XposedBridge.log("QuestEnhancer/Cast: vrcast hook not installed: ${'$'}t")
+                XposedBridge.log("QuestEnhancer/Cast: vrcast hook not installed: $t")
             }
             try {
                 CastTeardownHooks.installVrCast(lpparam.classLoader)
             } catch (t: Throwable) {
-                XposedBridge.log("QuestEnhancer/CastTeardown: vrcast hook not installed: ${'$'}t")
+                XposedBridge.log("QuestEnhancer/CastTeardown: vrcast hook not installed: $t")
             }
             return
         }
@@ -47,7 +47,15 @@ class MainHook : IXposedHookLoadPackage {
             try {
                 OcmsUpdateHooks.install(lpparam.classLoader)
             } catch (t: Throwable) {
-                XposedBridge.log("QuestEnhancer/OcmsUpdates: hook not installed: ${'$'}t")
+                XposedBridge.log("QuestEnhancer/OcmsUpdates: hook not installed: $t")
+            }
+            return
+        }
+        if (lpparam.packageName == "com.oculus.os.vrusb") {
+            try {
+                VrUsbHooks.install(lpparam.classLoader)
+            } catch (t: Throwable) {
+                XposedBridge.log("QuestEnhancer/VrUsb: hook not installed: $t")
             }
             return
         }
@@ -59,24 +67,10 @@ class MainHook : IXposedHookLoadPackage {
         // I'm not sure if this causes a problem but better safe than sorry
         preferences.reload()
 
-        val appStateUtil =
-            XposedHelpers.findClass("com.oculus.vrshell.util.AppStateUtil", lpparam.classLoader)
-        val appUtils = XposedHelpers.findClass(
-            "com.oculus.panelapp.library.utils.LibraryAppUtils", lpparam.classLoader
-        )
-        val appBuilderClass =
-            XposedHelpers.findClass($$"com.oculus.library.model.App$Builder", lpparam.classLoader)
-
-        val menuEnum = XposedHelpers.findClass(
-            "com.oculus.panelapp.library.models.LibraryAppTileContextMenuItem", lpparam.classLoader
-        )
-        val UNINSTALL = XposedHelpers.getStaticObjectField(menuEnum, "UNINSTALL")
-        val LOCK = XposedHelpers.getStaticObjectField(menuEnum, "LOCK")
-        val UNLOCK = XposedHelpers.getStaticObjectField(menuEnum, "UNLOCK")
-        val PIN = XposedHelpers.getStaticObjectField(menuEnum, "PIN")
-        val UNPIN = XposedHelpers.getStaticObjectField(menuEnum, "UNPIN")
-        val REMOVE = XposedHelpers.getStaticObjectField(menuEnum, "REMOVE")
-
+        // Force the device-config flags first, and keep the dock/Library hooks (which
+        // include the no-account crash fix) independent, so a single renamed class on
+        // some SystemUX build can only disable its own group, not every later hook.
+        safely("device config overrides") {
         val deviceConfigOverride = DeviceConfigOverride()
         // The hand tracking flags may change how SystemUX runs hand tracking, not only
         // show settings; the Manager's "Hand tracking flags" switch leaves them to Meta.
@@ -181,6 +175,43 @@ class MainHook : IXposedHookLoadPackage {
         deviceConfigMethodHook(
             DeviceConfigValue.String::class, "getString", "getDeviceString", "getStringDefault"
         )
+        }
+
+        safely("dock and library") {
+        // dock: 10 pins, no default pins; Library without a Meta account
+        DockLibraryHooks.install(
+            lpparam.classLoader,
+            preferences.getInt("dock_max_pins", DockLibraryHooks.MOST_PINNED)
+        )
+        LibraryTileHooks.install(lpparam.classLoader)
+        }
+
+        // Debug/opt-in tools, kept in their own group so they can never take the
+        // real hooks down: SimAccountless only acts on debug.qe.sim_accountless,
+        // HookStats only logs when debug.qe.hook_stats is set.
+        safely("debug tools") {
+        SimAccountless.install(lpparam.classLoader)
+        HookStats.install(lpparam.classLoader, "systemux", SYSTEMUX_STATS)
+        }
+
+        safely("library and shell tweaks") {
+        val appStateUtil =
+            XposedHelpers.findClass("com.oculus.vrshell.util.AppStateUtil", lpparam.classLoader)
+        val appUtils = XposedHelpers.findClass(
+            "com.oculus.panelapp.library.utils.LibraryAppUtils", lpparam.classLoader
+        )
+        val appBuilderClass =
+            XposedHelpers.findClass($$"com.oculus.library.model.App$Builder", lpparam.classLoader)
+
+        val menuEnum = XposedHelpers.findClass(
+            "com.oculus.panelapp.library.models.LibraryAppTileContextMenuItem", lpparam.classLoader
+        )
+        val UNINSTALL = XposedHelpers.getStaticObjectField(menuEnum, "UNINSTALL")
+        val LOCK = XposedHelpers.getStaticObjectField(menuEnum, "LOCK")
+        val UNLOCK = XposedHelpers.getStaticObjectField(menuEnum, "UNLOCK")
+        val PIN = XposedHelpers.getStaticObjectField(menuEnum, "PIN")
+        val UNPIN = XposedHelpers.getStaticObjectField(menuEnum, "UNPIN")
+        val REMOVE = XposedHelpers.getStaticObjectField(menuEnum, "REMOVE")
 
         // add pin/unpin to unknown sources
         XposedHelpers.findAndHookMethod(
@@ -552,15 +583,15 @@ class MainHook : IXposedHookLoadPackage {
             "isDebugBarEnabled",
             XC_MethodReplacement.returnConstant(preferences.getBoolean("enable_dock_debug_bar", true))
         )
+        }
+    }
 
-        // dock: 10 pins, no default pins; Library without a Meta account
-        DockLibraryHooks.install(
-            lpparam.classLoader,
-            preferences.getInt("dock_max_pins", DockLibraryHooks.MOST_PINNED)
-        )
-        LibraryTileHooks.install(lpparam.classLoader)
-        SimAccountless.install(lpparam.classLoader)
-        HookStats.install(lpparam.classLoader, "systemux", SYSTEMUX_STATS)
+    private fun safely(label: String, block: () -> Unit) {
+        try {
+            block()
+        } catch (t: Throwable) {
+            XposedBridge.log("QuestEnhancer: $label not fully installed: $t")
+        }
     }
 
     companion object {
@@ -636,9 +667,8 @@ class MainHook : IXposedHookLoadPackage {
             "oculus_notifications:toast_hover_pause_available" to true,
             // notifications grouped in the feed (NotificationFeedView mGroupNotifs)
             "oculus_notifications:vr_notif_feed_group" to true,
-            // Library: tile move animations, search page improvements
+            // Library: tile move animations
             "oculus_systemux:oculus_sysux_library_animations" to true,
-            "oculus_systemux:oculus_sysux_library_search_improvements" to true,
             // Files: videos open in the immersive player (FileViewerPanelApp)
             "oculus_mobile_system_utilities:oculus_systemux_fileviewer_use_immersive_player" to true,
             // Files: back from a preview returns to the share panel (FileViewerViewModel)
@@ -734,6 +764,7 @@ class MainHook : IXposedHookLoadPackage {
             "oculus_systemux:oculus_systemux_destination_ui_persistent_invite_button" to true,
             "oculus_systemux:oculus_sysux_aui_bar_3d_apps" to true, // allows 3D apps to appear on recents, not sure why this is configurable
             "oculus_systemux:oculus_sysux_aui_bar_customization_drag" to true, // allows customizing drag-and-drop
+            // (the four account-only UI flags from #29 now live in ACCOUNTLESS_FLAGS, under the Accountless-fixes switch)
             "oculus_identity_local_account_mode:local_account_display_local_apps" to true, // shows all apps in local account mode
             "oculus_systemux:oculus_mobile_aui_v2_qp_killswitch" to true, // AD BLOCKER!  YAY!
             "oculus_systemux:oculus_social_party_fb_upsell" to false, // blocks some of it begging you to get a Facebook account
