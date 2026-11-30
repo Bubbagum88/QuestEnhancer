@@ -3,6 +3,6 @@ plugins { id 'com.android.library' }
 android {
     namespace 'io.github.bubbagum88.questshell.dock'
     compileSdk 34
-    defaultConfig { minSdk 26 }
+    defaultConfig { minSdk 29 }
 }
 dependencies { implementation project(':core') }

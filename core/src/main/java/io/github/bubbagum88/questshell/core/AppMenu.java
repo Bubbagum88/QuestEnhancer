@@ -12,6 +12,7 @@ import android.widget.Toast;
 
 /** The long-press menu every feature shows for an app. */
 public final class AppMenu {
+    private static final int DETAILS = 6;
     private static final int PIN = 1;
     private static final int LEFT = 2;
     private static final int RIGHT = 3;
@@ -26,6 +27,7 @@ public final class AppMenu {
         boolean pinned = pins.contains(app.packageName);
         PopupMenu popup = new PopupMenu(context, anchor);
         Menu menu = popup.getMenu();
+        menu.add(Menu.NONE, DETAILS, Menu.NONE, "Details");
         menu.add(Menu.NONE, PIN, Menu.NONE, pinned ? "Unpin" : "Pin");
         if (pinned) {
             menu.add(Menu.NONE, LEFT, Menu.NONE, "Move left");
@@ -35,6 +37,9 @@ public final class AppMenu {
         if (!app.system) menu.add(Menu.NONE, UNINSTALL, Menu.NONE, "Uninstall");
         popup.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
+                case DETAILS:
+                    AppDetails.show(host, app);
+                    return true;
                 case PIN:
                     if (pinned) pins.remove(app.packageName); else pins.add(app.packageName);
                     break;
@@ -45,11 +50,10 @@ public final class AppMenu {
                     pins.move(app.packageName, 1);
                     break;
                 case INFO:
-                    open(context, new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                            Uri.fromParts("package", app.packageName, null)));
+                    openAppInfo(context, app);
                     return true;
                 case UNINSTALL:
-                    open(context, new Intent(Intent.ACTION_DELETE, Uri.fromParts("package", app.packageName, null)));
+                    openUninstall(context, app);
                     return true;
                 default:
                     return false;
@@ -58,6 +62,15 @@ public final class AppMenu {
             return true;
         });
         popup.show();
+    }
+
+    public static void openAppInfo(Context context, AppEntry app) {
+        open(context, new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", app.packageName, null)));
+    }
+
+    public static void openUninstall(Context context, AppEntry app) {
+        open(context, new Intent(Intent.ACTION_DELETE, Uri.fromParts("package", app.packageName, null)));
     }
 
     private static void open(Context context, Intent intent) {
