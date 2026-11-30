@@ -25,6 +25,7 @@ class MainHook : IXposedHookLoadPackage {
             } catch (t: Throwable) {
                 XposedBridge.log("QuestEnhancer/CastTeardown: Horizon hook not installed: $t")
             }
+            HookStats.install(lpparam.classLoader, "horizon", HORIZON_STATS)
             return
         }
         // vrcast: Chromecast answer bitrate (off unless its properties are set)
@@ -79,6 +80,11 @@ class MainHook : IXposedHookLoadPackage {
                 true
             )
         })
+        // Flags Meta's server sends only to a signed-in account (checked against an
+        // account's DeviceConfigCache); the Manager's "Accountless fixes" switch leaves them to Meta.
+        if (preferences.getBoolean("accountless_flags", true)) {
+            deviceConfigOverride.putAll(ACCOUNTLESS_FLAGS.mapValues { (_, value) -> DeviceConfigValue(value) })
+        }
         deviceConfigOverride.putAll(SYSTEMUX_OPTIONS.mapValues { (_, value) ->
             DeviceConfigValue(
                 value
@@ -178,6 +184,14 @@ class MainHook : IXposedHookLoadPackage {
             preferences.getInt("dock_max_pins", DockLibraryHooks.MOST_PINNED)
         )
         LibraryTileHooks.install(lpparam.classLoader)
+        }
+
+        // Debug/opt-in tools, kept in their own group so they can never take the
+        // real hooks down: SimAccountless only acts on debug.qe.sim_accountless,
+        // HookStats only logs when debug.qe.hook_stats is set.
+        safely("debug tools") {
+        SimAccountless.install(lpparam.classLoader)
+        HookStats.install(lpparam.classLoader, "systemux", SYSTEMUX_STATS)
         }
 
         safely("library and shell tweaks") {
@@ -585,8 +599,87 @@ class MainHook : IXposedHookLoadPackage {
 
         private val TARGET_PACKAGES = setOf<String?>("com.oculus.systemux")
 
+        // Methods QuestEnhancer hooks, watched by HookStats when debug.qe.hook_stats is 1.
+        // Constructors and one-time setup hooks are left out.
+        private val SYSTEMUX_STATS = listOf(
+            "com.oculus.deviceconfigclient.DeviceConfigClient#getBoolean",
+            "com.oculus.deviceconfigclient.DeviceConfigClient#getDeviceBoolean",
+            "com.oculus.deviceconfigclient.DeviceConfigClient#getDouble",
+            "com.oculus.deviceconfigclient.DeviceConfigClient#getDeviceDouble",
+            "com.oculus.deviceconfigclient.DeviceConfigClient#getLong",
+            "com.oculus.deviceconfigclient.DeviceConfigClient#getDeviceLong",
+            "com.oculus.deviceconfigclient.DeviceConfigClient#getString",
+            "com.oculus.deviceconfigclient.DeviceConfigClient#getDeviceString",
+            "com.oculus.deviceconfigclient.DeviceConfigClientUtil#shouldUpdateDeviceConfigCache",
+            "com.oculus.vrshell.panels.ShellFeatureSets#hasFeature",
+            "com.oculus.panelapp.anytimeui.bar.apps.BarAppItem#getAppRequiresLogin",
+            "com.oculus.common.status.StatusViewModel#getBatteryIcon",
+            "com.oculus.common.guardian.GuardianModule#getGuardianConfigValue",
+            "com.oculus.panelapp.anytimeui.AnytimeUIAndroidPanelApp#isDebugBarEnabled",
+            "com.oculus.panelapp.quicksettings.QuickSettingsViewModel#getCanChangeDateTime",
+            "com.oculus.panelapp.settings.ui.AndroidSettingsViewModel#isInternal",
+            "com.oculus.ocui.OCDropdown#setItems",
+            "com.oculus.panelapp.library.LibraryViewModel#addUnknownSources",
+            "com.oculus.panelapp.library.LibraryViewModel#getItems",
+            "com.oculus.panelapp.library.utils.LibraryAppUtils#hasContextMenu",
+            "com.oculus.panelapp.library.utils.LibraryFakeAppUtils#getFakeAppsForLibrary",
+            "com.oculus.panelapp.library.adapters.LibraryContentAdapter#loadImage",
+            "com.oculus.panelapp.library.fetchers.LibraryUnknownSourcesFetcher#fetchAppsSync",
+            "com.oculus.vrshell.util.FakeAppUtil${'$'}Companion#isFakeAppInLibrary",
+            "com.oculus.vrshell.util.UnknownSourcesUtil${'$'}Companion#getUnknownSources",
+            "com.oculus.vrshell.util.AppStateUtil#getPermanentUnremovableApps",
+            "com.oculus.vrshell.util.AppStateUtil#onPinnedAppStateChanged",
+            "com.oculus.libraryapi.OVRLibrary#getAllApps",
+            "com.oculus.libraryapi.OVRLibrary#getApp",
+            "com.oculus.panelapp.anytimeui.bar.apps.DynamicAppsViewModel#buildBarAppItemFromPackageName",
+            "com.oculus.panelapp.anytimeui.bar.apps.DynamicAppsViewModel#getPermanentPinnedApps",
+            "com.oculus.panelapp.anytimeui.bar.apps.DynamicAppsViewModel#getDefaultPinnedApps",
+            "com.oculus.panelapp.anytimeui.bar.apps.DynamicAppsViewModel#initializePinnedApps",
+            "com.oculus.panelapp.anytimeui.bar.apps.DynamicAppsViewModel#writeAppListPrefValue",
+        )
+
+        private val HORIZON_STATS = listOf(
+            "org.webrtc.MediaCodecVideoEncoder#setRates",
+            "org.webrtc.MediaCodecVideoEncoder#encodeTexture",
+            "org.webrtc.MediaCodecVideoEncoder#initEncode",
+            "android.media.MediaCodec#configure",
+            "android.opengl.GLES20#glClear",
+            "com.oculus.horizon.platformplugin.PlatformPluginManager#nativeStopLiveStreaming",
+        )
+
         // settings options to enable, including secret settings
         // you can always turn them off so just enable everything
+        // Account-only flags SystemUX reads for features that work on the headset itself.
+        // Meta's server sends these only to a signed-in account (all were true in an account's
+        // SystemUX DeviceConfigCache, 2026-11-29); without one they read false. Account
+        // services (parties, Messenger, Assistant, cloud backup, surveys) are left out.
+        private val ACCOUNTLESS_FLAGS = mapOf(
+            // Pin/Unpin in the Library, and the dock loading saved pins at start
+            // (LibraryViewModel.isPinningFeatureEnabled, DynamicAppsViewModel.initializePinnedApps)
+            "oculus_systemux:oculus_sysux_aui_bar_customization" to true,
+            // the current dock layout (AnytimeUIAndroidPanelApp: narrower bar, 68 high, BarLayoutUtil)
+            "oculus_systemux:oculus_sysux_aui_ia_update" to true,
+            // larger touch areas on the control bar buttons (ControlBarViewModel.isHitSlopEnabled)
+            "oculus_systemux:oculus_systemux_controlbar_hitslop_buttons" to true,
+            // text labels under the Quick Settings buttons (QuickSettingsViewModel.getButtonLabelsEnabled)
+            "oculus_systemux:oculus_quick_settings_button_labels_toggle" to true,
+            // a notification toast stays while pointed at (AnytimeUIAndroidPanelApp.onHoverEnter/Exit)
+            "oculus_notifications:toast_hover_pause_available" to true,
+            // notifications grouped in the feed (NotificationFeedView mGroupNotifs)
+            "oculus_notifications:vr_notif_feed_group" to true,
+            // Library: tile move animations
+            "oculus_systemux:oculus_sysux_library_animations" to true,
+            // Files: videos open in the immersive player (FileViewerPanelApp)
+            "oculus_mobile_system_utilities:oculus_systemux_fileviewer_use_immersive_player" to true,
+            // Files: back from a preview returns to the share panel (FileViewerViewModel)
+            "oculus_mobile_core_2022:enable_file_preview_back_to_share_panel" to true,
+            // Storage settings also list apps halfway through an update (SettingsDeviceStorageSection)
+            "oculus_shared_core:oculus_ocms_enable_in_place_installs" to true,
+            // no party lookups for Launch Together in the Library: they need an account
+            // (LibraryCopresenceHelper.initLaunchTogether)
+            "oculus_shared_systemshell:disable_copresent_library_and_prelaunch" to true,
+        )
+
         private val HAND_TRACKING_FLAGS = setOf(
             "oculus_systemux:oculus_mobile_hand2_override",
             "oculus_systemux:oculus_mobile_enable_hand_emulation_of_controllers",
@@ -670,13 +763,8 @@ class MainHook : IXposedHookLoadPackage {
             "oculus_systemux:oculus_gls" to true, // enable AR simulation mode
             "oculus_systemux:oculus_systemux_destination_ui_persistent_invite_button" to true,
             "oculus_systemux:oculus_sysux_aui_bar_3d_apps" to true, // allows 3D apps to appear on recents, not sure why this is configurable
-            "oculus_systemux:oculus_sysux_aui_bar_customization" to true, // Pin/Unpin in the Library and saved dock pins; Meta sends it only with an account
             "oculus_systemux:oculus_sysux_aui_bar_customization_drag" to true, // allows customizing drag-and-drop
-            // Local UI polish Meta sends only with an account; each is a plain on/off read by SystemUX, no account data behind it (decompile-verified)
-            "oculus_systemux:oculus_quick_settings_button_labels_toggle" to true, // shows text labels under the Quick Settings buttons (QuickSettingsViewModel.getButtonLabelsEnabled)
-            "oculus_systemux:oculus_systemux_controlbar_hitslop_buttons" to true, // larger tap targets on the control bar (ControlBarViewModel.isHitSlopEnabled)
-            "oculus_notifications:toast_hover_pause_available" to true, // hovering a toast pauses its auto-dismiss (AnytimeUIAndroidPanelApp.onHoverEnter)
-            "oculus_notifications:vr_notif_feed_group" to true, // groups the notification feed (NotificationFeedView mGroupNotifs)
+            // (the four account-only UI flags from #29 now live in ACCOUNTLESS_FLAGS, under the Accountless-fixes switch)
             "oculus_identity_local_account_mode:local_account_display_local_apps" to true, // shows all apps in local account mode
             "oculus_systemux:oculus_mobile_aui_v2_qp_killswitch" to true, // AD BLOCKER!  YAY!
             "oculus_systemux:oculus_social_party_fb_upsell" to false, // blocks some of it begging you to get a Facebook account
