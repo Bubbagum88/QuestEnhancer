@@ -84,12 +84,14 @@ public class MainActivity extends Activity implements ShellHost {
         filter.addAction(Intent.ACTION_PACKAGE_CHANGED);
         filter.addDataScheme("package");
         registerReceiver(packagesChanged, filter);
+        for (ShellFeature feature : features) feature.onShow();
         reload();
     }
 
     @Override
     protected void onPause() {
         unregisterReceiver(packagesChanged);
+        for (ShellFeature feature : features) feature.onHide();
         super.onPause();
     }
 

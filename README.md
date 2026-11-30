@@ -45,6 +45,10 @@ the two branches are kept separate and are not merged into each other.
 - **Launch**, **App info** and **Uninstall** (the system's uninstall prompt)
   from the long-press menu.
 - The list updates when apps are installed or removed.
+- **Quick settings**: clock, headset battery, a media volume slider (it
+  follows the volume buttons), and Wi-Fi and Bluetooth status with a
+  shortcut to their settings. Wi-Fi and Bluetooth can't be switched from
+  here: Android 10 doesn't let apps do that.
 
 ### Usage access (optional)
 
@@ -97,6 +101,7 @@ file, which Android deletes with the app, so nothing is left behind.
 | --- | --- |
 | `core` | The app catalog (with usage times, `Usage`), the details page, pin storage (rules in `PinOrder`, with unit tests), the shared app tile and long-press menu, and the `ShellFeature` / `ShellHost` interfaces. |
 | `feature-dock` | The pinned row. |
+| `feature-quicksettings` | Clock, battery, volume, Wi-Fi and Bluetooth (words in `StatusText`, with unit tests). Brightness, mic, guardian and the rest need Meta's settings and come later. |
 | `feature-library` | The app grid with search, filter and sort (rules in `LibraryQuery`, with unit tests). |
 | `app` | The window: stacks the features listed in `Features.java` and gives them the app list. |
 
