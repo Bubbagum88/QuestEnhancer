@@ -667,8 +667,6 @@ class MainHook : IXposedHookLoadPackage {
             "oculus_notifications:toast_hover_pause_available" to true,
             // notifications grouped in the feed (NotificationFeedView mGroupNotifs)
             "oculus_notifications:vr_notif_feed_group" to true,
-            // Library: tile move animations
-            "oculus_systemux:oculus_sysux_library_animations" to true,
             // Files: videos open in the immersive player (FileViewerPanelApp)
             "oculus_mobile_system_utilities:oculus_systemux_fileviewer_use_immersive_player" to true,
             // Files: back from a preview returns to the share panel (FileViewerViewModel)
