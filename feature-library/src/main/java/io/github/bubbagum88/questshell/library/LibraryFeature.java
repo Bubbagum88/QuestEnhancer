@@ -9,13 +9,16 @@ import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.BaseAdapter;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.GridView;
 import android.widget.LinearLayout;
 import android.widget.Spinner;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import io.github.bubbagum88.questshell.core.AppEntry;
+import io.github.bubbagum88.questshell.core.MetaShell;
 import io.github.bubbagum88.questshell.core.ShellFeature;
 import io.github.bubbagum88.questshell.core.ShellHost;
 import io.github.bubbagum88.questshell.core.Tiles;
@@ -81,6 +84,18 @@ public final class LibraryFeature implements ShellFeature {
             prefs.edit().putString(KEY_SORT, sort.name()).apply();
             update();
         }));
+        // On stock Quest firmware, Meta's own Library stays one click away.
+        if (MetaShell.available(context)) {
+            Button meta = new Button(context);
+            meta.setText("Meta's Library");
+            meta.setAllCaps(false);
+            meta.setOnClickListener(v -> {
+                if (!MetaShell.open(context, MetaShell.LIBRARY)) {
+                    Toast.makeText(context, "Couldn't open Meta's Library", Toast.LENGTH_LONG).show();
+                }
+            });
+            bar.addView(meta);
+        }
         root.addView(bar);
 
         empty = new TextView(context);

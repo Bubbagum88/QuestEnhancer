@@ -45,6 +45,10 @@ the two branches are kept separate and are not merged into each other.
 - **Launch**, **App info** and **Uninstall** (the system's uninstall prompt)
   from the long-press menu.
 - The list updates when apps are installed or removed.
+- **Meta's Library** button (stock Quest firmware only) opens Meta's own
+  Library. QuestEnhancer can make the dock's Library button open Quest
+  Shell instead (Manager > Library tiles); this button keeps Meta's one
+  click away.
 - **Quick settings**: clock, headset battery, a media volume slider (it
   follows the volume buttons), and Wi-Fi and Bluetooth status with a
   shortcut to their settings. Wi-Fi and Bluetooth can't be switched from
