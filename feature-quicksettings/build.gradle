@@ -1,0 +1,11 @@
+plugins { id 'com.android.library' }
+
+android {
+    namespace 'io.github.bubbagum88.questshell.quicksettings'
+    compileSdk 34
+    defaultConfig { minSdk 29 }
+}
+dependencies {
+    implementation project(':core')
+    testImplementation 'junit:junit:4.13.2'
+}

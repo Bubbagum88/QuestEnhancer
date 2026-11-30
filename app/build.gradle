@@ -7,8 +7,8 @@ android {
         applicationId 'io.github.bubbagum88.questshell'
         minSdk 29
         targetSdk 29          // the Quest 1 is Android 10
-        versionCode 2
-        versionName '0.2'
+        versionCode 4
+        versionName '0.4'
     }
 }
 
@@ -17,4 +17,5 @@ dependencies {
     // Features in this build (see Features.java):
     implementation project(':feature-dock')
     implementation project(':feature-library')
+    implementation project(':feature-quicksettings')
 }

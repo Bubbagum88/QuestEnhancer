@@ -22,4 +22,10 @@ public interface ShellFeature {
 
     /** Called with the full app list, and again whenever apps or pins change. */
     void onAppsChanged(List<AppEntry> apps);
+
+    /** The window is in front: start listening for live changes. */
+    default void onShow() {}
+
+    /** The window left the front: stop listening. */
+    default void onHide() {}
 }

@@ -3,6 +3,7 @@ package io.github.bubbagum88.questshell;
 import io.github.bubbagum88.questshell.core.ShellFeature;
 import io.github.bubbagum88.questshell.dock.DockFeature;
 import io.github.bubbagum88.questshell.library.LibraryFeature;
+import io.github.bubbagum88.questshell.quicksettings.QuickSettingsFeature;
 
 import java.util.Arrays;
 import java.util.List;
@@ -16,6 +17,7 @@ final class Features {
 
     static List<ShellFeature> create() {
         return Arrays.asList(
+                new QuickSettingsFeature(),
                 new DockFeature(),
                 new LibraryFeature());
     }

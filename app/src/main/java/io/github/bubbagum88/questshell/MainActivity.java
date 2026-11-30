@@ -19,6 +19,7 @@ import io.github.bubbagum88.questshell.core.AppEntry;
 import io.github.bubbagum88.questshell.core.AppMenu;
 import io.github.bubbagum88.questshell.core.Catalog;
 import io.github.bubbagum88.questshell.core.Pins;
+import io.github.bubbagum88.questshell.core.Recents;
 import io.github.bubbagum88.questshell.core.ShellFeature;
 import io.github.bubbagum88.questshell.core.ShellHost;
 
@@ -34,6 +35,7 @@ public class MainActivity extends Activity implements ShellHost {
     private List<ShellFeature> features;
     private List<AppEntry> apps = new ArrayList<>();
     private Pins pins;
+    private Recents recents;
     private int loadGeneration;
 
     /** Reloads the apps when one is installed, updated or removed. */
@@ -48,6 +50,7 @@ public class MainActivity extends Activity implements ShellHost {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         pins = new Pins(this);
+        recents = new Recents(this);
         float density = getResources().getDisplayMetrics().density;
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -81,12 +84,14 @@ public class MainActivity extends Activity implements ShellHost {
         filter.addAction(Intent.ACTION_PACKAGE_CHANGED);
         filter.addDataScheme("package");
         registerReceiver(packagesChanged, filter);
+        for (ShellFeature feature : features) feature.onShow();
         reload();
     }
 
     @Override
     protected void onPause() {
         unregisterReceiver(packagesChanged);
+        for (ShellFeature feature : features) feature.onHide();
         super.onPause();
     }
 
@@ -95,6 +100,7 @@ public class MainActivity extends Activity implements ShellHost {
         final int generation = ++loadGeneration;
         final Context app = getApplicationContext();
         new Thread(() -> {
+            recents.syncFromUsage(app, app.getPackageName());
             List<AppEntry> loaded = Catalog.load(app);
             main.post(() -> {
                 if (generation != loadGeneration || isDestroyed()) return;
@@ -108,10 +114,13 @@ public class MainActivity extends Activity implements ShellHost {
 
     @Override public Pins pins() { return pins; }
 
+    @Override public Recents recents() { return recents; }
+
     @Override
     public void launch(AppEntry app) {
         try {
             startActivity(app.launchIntent);
+            recents.touch(app.packageName);
         } catch (ActivityNotFoundException | SecurityException e) {
             Toast.makeText(this, "Couldn't open " + app.label + ": " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
