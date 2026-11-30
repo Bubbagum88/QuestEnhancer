@@ -11,6 +11,9 @@ public interface ShellHost {
 
     Recents recents();
 
+    /** Hidden apps and the user's names for apps. */
+    AppCustom custom();
+
     /** Opens the app, or shows why it couldn't. */
     void launch(AppEntry app);
 

@@ -18,8 +18,10 @@ import io.github.bubbagum88.questshell.core.Tiles;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** Pinned apps in the user's order, then recently used ones (spec 02). */
 public final class DockFeature implements ShellFeature {
@@ -93,7 +95,10 @@ public final class DockFeature implements ShellFeature {
             row.addView(tile(app));
             pinned++;
         }
-        List<String> recent = host.recents().visible(pins, byPackage.keySet());
+        // A pin stays even if the app is hidden (it was pinned on purpose); recents skip hidden apps.
+        Set<String> shownRecents = new HashSet<>();
+        for (AppEntry app : apps) if (!app.hidden) shownRecents.add(app.packageName);
+        List<String> recent = host.recents().visible(pins, shownRecents);
         if (!recent.isEmpty()) {
             TextView divider = new TextView(row.getContext());
             divider.setText(pinned > 0 ? "  |  Recent  " : "Recent  ");

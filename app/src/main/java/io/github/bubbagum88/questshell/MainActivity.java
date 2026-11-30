@@ -15,6 +15,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import io.github.bubbagum88.questshell.core.AppCustom;
 import io.github.bubbagum88.questshell.core.AppEntry;
 import io.github.bubbagum88.questshell.core.AppMenu;
 import io.github.bubbagum88.questshell.core.Catalog;
@@ -36,6 +37,7 @@ public class MainActivity extends Activity implements ShellHost {
     private List<AppEntry> apps = new ArrayList<>();
     private Pins pins;
     private Recents recents;
+    private AppCustom custom;
     private int loadGeneration;
 
     /** Reloads the apps when one is installed, updated or removed. */
@@ -51,6 +53,7 @@ public class MainActivity extends Activity implements ShellHost {
         super.onCreate(savedInstanceState);
         pins = new Pins(this);
         recents = new Recents(this);
+        custom = new AppCustom(this);
         float density = getResources().getDisplayMetrics().density;
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -115,6 +118,8 @@ public class MainActivity extends Activity implements ShellHost {
     @Override public Pins pins() { return pins; }
 
     @Override public Recents recents() { return recents; }
+
+    @Override public AppCustom custom() { return custom; }
 
     @Override
     public void launch(AppEntry app) {

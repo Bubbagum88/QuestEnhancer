@@ -1,5 +1,6 @@
 package io.github.bubbagum88.questshell.core;
 
+import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
@@ -7,6 +8,7 @@ import android.net.Uri;
 import android.provider.Settings;
 import android.view.Menu;
 import android.view.View;
+import android.widget.EditText;
 import android.widget.PopupMenu;
 import android.widget.Toast;
 
@@ -19,6 +21,8 @@ public final class AppMenu {
     private static final int RIGHT = 3;
     private static final int INFO = 4;
     private static final int UNINSTALL = 5;
+    private static final int HIDE = 8;
+    private static final int RENAME = 9;
 
     private AppMenu() {}
 
@@ -37,6 +41,8 @@ public final class AppMenu {
         if (host.recents().contains(app.packageName)) {
             menu.add(Menu.NONE, FORGET, Menu.NONE, "Remove from recents");
         }
+        menu.add(Menu.NONE, RENAME, Menu.NONE, "Rename");
+        menu.add(Menu.NONE, HIDE, Menu.NONE, app.hidden ? "Unhide" : "Hide");
         menu.add(Menu.NONE, INFO, Menu.NONE, "App info");
         if (!app.system) menu.add(Menu.NONE, UNINSTALL, Menu.NONE, "Uninstall");
         popup.setOnMenuItemClickListener(item -> {
@@ -56,6 +62,17 @@ public final class AppMenu {
                 case RIGHT:
                     pins.move(app.packageName, 1);
                     break;
+                case HIDE:
+                    app.hidden = !app.hidden;
+                    host.custom().setHidden(app.packageName, app.hidden);
+                    if (app.hidden) {
+                        Toast.makeText(context, app.label + " is hidden. The Library's Hidden filter shows it.",
+                                Toast.LENGTH_LONG).show();
+                    }
+                    break;
+                case RENAME:
+                    showRename(host, app);
+                    return true;
                 case INFO:
                     openAppInfo(context, app);
                     return true;
@@ -69,6 +86,29 @@ public final class AppMenu {
             return true;
         });
         popup.show();
+    }
+
+    /** Asks for a new name; an empty name or "Own name" goes back to the app's own. */
+    private static void showRename(ShellHost host, AppEntry app) {
+        Context context = host.context();
+        EditText input = new EditText(context);
+        input.setSingleLine(true);
+        input.setText(app.label);
+        input.setSelection(app.label.length());
+        input.setHint(app.realLabel);
+        new AlertDialog.Builder(context)
+                .setTitle("Rename " + app.realLabel)
+                .setView(input)
+                .setPositiveButton("Save", (d, w) -> rename(host, app, input.getText().toString()))
+                .setNeutralButton("Own name", (d, w) -> rename(host, app, null))
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private static void rename(ShellHost host, AppEntry app, String name) {
+        host.custom().rename(app.packageName, name);
+        host.custom().apply(app);
+        host.refresh();
     }
 
     public static void openAppInfo(Context context, AppEntry app) {

@@ -18,7 +18,7 @@ final class LibraryQuery {
     }
 
     enum Filter {
-        ALL("All apps"), VR("VR"), FLAT("2D"), SIDELOADED("Sideloaded"), STORE("Store apps"), SYSTEM("System");
+        ALL("All apps"), VR("VR"), FLAT("2D"), SIDELOADED("Sideloaded"), STORE("Store apps"), SYSTEM("System"), HIDDEN("Hidden");
 
         final String label;
         Filter(String label) { this.label = label; }
@@ -26,7 +26,10 @@ final class LibraryQuery {
 
     private LibraryQuery() {}
 
+    /** Hidden apps show only under the Hidden filter, and nothing else does. */
     static boolean matches(AppEntry app, Filter filter) {
+        if (filter == Filter.HIDDEN) return app.hidden;
+        if (app.hidden) return false;
         switch (filter) {
             case VR: return !app.system && app.vr;
             case FLAT: return !app.system && !app.vr;
@@ -38,12 +41,19 @@ final class LibraryQuery {
         }
     }
 
-    /** Name contains the text, ignoring case in the device language and in plain English. */
+    /**
+     * Shown name or the app's own name contains the text, ignoring case in
+     * the device language and in plain English.
+     */
     static boolean matchesSearch(AppEntry app, String text) {
         if (text == null || text.trim().isEmpty()) return true;
         String t = text.trim();
-        return app.label.toLowerCase(Locale.getDefault()).contains(t.toLowerCase(Locale.getDefault()))
-                || app.label.toLowerCase(Locale.US).contains(t.toLowerCase(Locale.US));
+        return contains(app.label, t) || (app.realLabel != null && contains(app.realLabel, t));
+    }
+
+    private static boolean contains(String name, String t) {
+        return name.toLowerCase(Locale.getDefault()).contains(t.toLowerCase(Locale.getDefault()))
+                || name.toLowerCase(Locale.US).contains(t.toLowerCase(Locale.US));
     }
 
     /** Apps to show: filtered, searched, sorted. A search always sorts most recent first. */
