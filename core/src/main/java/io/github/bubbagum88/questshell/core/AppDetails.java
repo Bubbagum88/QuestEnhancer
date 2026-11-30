@@ -51,7 +51,7 @@ public final class AppDetails {
     }
 
     /** App, data and cache bytes, or -1 without usage access. */
-    private static long totalBytes(Context context, String pkg) {
+    public static long totalBytes(Context context, String pkg) {
         if (!Usage.hasAccess(context)) return -1;
         try {
             StorageStatsManager ssm = (StorageStatsManager) context.getSystemService(Context.STORAGE_STATS_SERVICE);
