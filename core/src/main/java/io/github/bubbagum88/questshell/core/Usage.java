@@ -1,12 +1,15 @@
 package io.github.bubbagum88.questshell.core;
 
 import android.app.AppOpsManager;
+import android.app.usage.UsageEvents;
 import android.app.usage.UsageStats;
 import android.app.usage.UsageStatsManager;
 import android.content.Context;
 import android.os.Process;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -39,6 +42,22 @@ public final class Usage {
         for (Map.Entry<String, UsageStats> e : stats.entrySet()) {
             long t = e.getValue().getLastTimeUsed();
             if (t > 0) out.put(e.getKey(), t);
+        }
+        return out;
+    }
+
+    /** Packages that came to the foreground since {@code sinceMs}, oldest first; empty without usage access. */
+    public static List<String> foregroundSince(Context context, long sinceMs) {
+        List<String> out = new ArrayList<>();
+        if (!hasAccess(context)) return out;
+        UsageStatsManager usm = (UsageStatsManager) context.getSystemService(Context.USAGE_STATS_SERVICE);
+        if (usm == null) return out;
+        UsageEvents events = usm.queryEvents(sinceMs, System.currentTimeMillis());
+        if (events == null) return out;
+        UsageEvents.Event event = new UsageEvents.Event();
+        while (events.hasNextEvent()) {
+            events.getNextEvent(event);
+            if (event.getEventType() == UsageEvents.Event.MOVE_TO_FOREGROUND) out.add(event.getPackageName());
         }
         return out;
     }

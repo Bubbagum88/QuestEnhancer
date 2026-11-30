@@ -13,6 +13,7 @@ import android.widget.Toast;
 /** The long-press menu every feature shows for an app. */
 public final class AppMenu {
     private static final int DETAILS = 6;
+    private static final int FORGET = 7;
     private static final int PIN = 1;
     private static final int LEFT = 2;
     private static final int RIGHT = 3;
@@ -33,6 +34,9 @@ public final class AppMenu {
             menu.add(Menu.NONE, LEFT, Menu.NONE, "Move left");
             menu.add(Menu.NONE, RIGHT, Menu.NONE, "Move right");
         }
+        if (host.recents().contains(app.packageName)) {
+            menu.add(Menu.NONE, FORGET, Menu.NONE, "Remove from recents");
+        }
         menu.add(Menu.NONE, INFO, Menu.NONE, "App info");
         if (!app.system) menu.add(Menu.NONE, UNINSTALL, Menu.NONE, "Uninstall");
         popup.setOnMenuItemClickListener(item -> {
@@ -42,6 +46,9 @@ public final class AppMenu {
                     return true;
                 case PIN:
                     if (pinned) pins.remove(app.packageName); else pins.add(app.packageName);
+                    break;
+                case FORGET:
+                    host.recents().remove(app.packageName);
                     break;
                 case LEFT:
                     pins.move(app.packageName, -1);

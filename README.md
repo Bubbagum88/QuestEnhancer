@@ -38,21 +38,27 @@ the two branches are kept separate and are not merged into each other.
   dates, last used, and Open / App info / Uninstall.
 - **Pins**: long-press an app to pin it. Any number, in your order (Move
   left / Move right).
+- **Recents** in the dock, after the pins: the apps you opened last, from
+  Android's usage history and launches from Quest Shell. 4 by default; pick
+  0 to 8 in the dock. Pinned apps are not repeated. Long-press > Remove
+  from recents.
 - **Launch**, **App info** and **Uninstall** (the system's uninstall prompt)
   from the long-press menu.
 - The list updates when apps are installed or removed.
 
 ### Usage access (optional)
 
-Recent-first sorting, "last used" and total size need Android's usage
+Recent-first sorting, "last used", total size and recents from apps opened
+outside Quest Shell need Android's usage
 access, a permission you grant once. Over adb:
 
 ```
 adb shell appops set io.github.bubbagum88.questshell GET_USAGE_STATS allow
 ```
 
-Without it, "recent" means most recently installed or updated, and details
-say "needs usage access".
+Without it, "recent" means most recently installed or updated, details
+say "needs usage access", and dock recents only count apps opened from
+Quest Shell.
 
 ## What it will do
 

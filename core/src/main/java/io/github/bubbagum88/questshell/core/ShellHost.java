@@ -9,6 +9,8 @@ public interface ShellHost {
 
     Pins pins();
 
+    Recents recents();
+
     /** Opens the app, or shows why it couldn't. */
     void launch(AppEntry app);
 
