@@ -1,1 +1,109 @@
-<manifest />
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!--
+        Window sizes for 2D apps (WindowLaunch, WindowSize). Sizes, limits and
+        VrShell meta-data are Lightning Launcher's chain-load activities
+        (Ethan Medeiros, GPL-3.0). Their own task affinity keeps them out of
+        Quest Shell's task, so its window stays where it is.
+    -->
+    <application>
+        <activity
+            android:name=".WindowLaunch$Phone"
+            android:exported="false"
+            android:taskAffinity="io.github.bubbagum88.questshell.window"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:theme="@android:style/Theme.Material.NoActionBar"
+            android:label="-">
+            <layout android:defaultWidth="362dp" android:defaultHeight="640dp" android:gravity="top|end" />
+            <meta-data android:name="com.oculus.vrshell.supports_free_resizing" android:value="true" />
+            <meta-data android:name="com.oculus.vrshell.free_resizing_limits" android:value="300,2000,500,1000" />
+            <meta-data android:name="com.oculus.vrdesktop.control_bar_config"
+                android:value="{'show_title':false, 'use_activity_label':true}" />
+        </activity>
+        <activity
+            android:name=".WindowLaunch$Small"
+            android:exported="false"
+            android:taskAffinity="io.github.bubbagum88.questshell.window"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:theme="@android:style/Theme.Material.NoActionBar"
+            android:label="-">
+            <layout android:defaultWidth="557dp" android:defaultHeight="417dp" android:gravity="top|end" />
+            <meta-data android:name="com.oculus.vrshell.supports_free_resizing" android:value="true" />
+            <meta-data android:name="com.oculus.vrshell.free_resizing_limits" android:value="300,2000,500,1000" />
+            <meta-data android:name="com.oculus.vrdesktop.control_bar_config"
+                android:value="{'show_title':false, 'use_activity_label':true}" />
+        </activity>
+        <activity
+            android:name=".WindowLaunch$Medium"
+            android:exported="false"
+            android:taskAffinity="io.github.bubbagum88.questshell.window"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:theme="@android:style/Theme.Material.NoActionBar"
+            android:label="-">
+            <layout android:defaultWidth="1024dp" android:defaultHeight="640dp" android:gravity="top|end" />
+            <meta-data android:name="com.oculus.vrshell.supports_free_resizing" android:value="true" />
+            <meta-data android:name="com.oculus.vrshell.free_resizing_limits" android:value="300,2000,500,1000" />
+            <meta-data android:name="com.oculus.vrdesktop.control_bar_config"
+                android:value="{'show_title':false, 'use_activity_label':true}" />
+        </activity>
+        <activity
+            android:name=".WindowLaunch$Large"
+            android:exported="false"
+            android:taskAffinity="io.github.bubbagum88.questshell.window"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:theme="@android:style/Theme.Material.NoActionBar"
+            android:label="-">
+            <layout android:defaultWidth="1392dp" android:defaultHeight="783dp" android:gravity="top|end" />
+            <meta-data android:name="com.oculus.vrshell.supports_free_resizing" android:value="true" />
+            <meta-data android:name="com.oculus.vrshell.free_resizing_limits" android:value="300,2000,500,1000" />
+            <meta-data android:name="com.oculus.vrdesktop.control_bar_config"
+                android:value="{'show_title':false, 'use_activity_label':true}" />
+        </activity>
+        <activity
+            android:name=".WindowLaunch$Huge"
+            android:exported="false"
+            android:taskAffinity="io.github.bubbagum88.questshell.window"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:theme="@android:style/Theme.Material.NoActionBar"
+            android:label="-">
+            <layout android:defaultWidth="1763dp" android:defaultHeight="992dp" android:gravity="top|end" />
+            <meta-data android:name="com.oculus.vrshell.supports_free_resizing" android:value="true" />
+            <meta-data android:name="com.oculus.vrshell.free_resizing_limits" android:value="300,2000,500,1000" />
+            <meta-data android:name="com.oculus.vrdesktop.control_bar_config"
+                android:value="{'show_title':false, 'use_activity_label':true}" />
+        </activity>
+        <activity
+            android:name=".WindowLaunch$Portrait"
+            android:exported="false"
+            android:taskAffinity="io.github.bubbagum88.questshell.window"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:theme="@android:style/Theme.Material.NoActionBar"
+            android:label="-">
+            <layout android:defaultWidth="640dp" android:defaultHeight="1044dp" android:gravity="top|end" />
+            <meta-data android:name="com.oculus.vrshell.supports_free_resizing" android:value="true" />
+            <meta-data android:name="com.oculus.vrshell.free_resizing_limits" android:value="300,2000,500,1000" />
+            <meta-data android:name="com.oculus.vrdesktop.control_bar_config"
+                android:value="{'show_title':false, 'use_activity_label':true}" />
+        </activity>
+        <activity
+            android:name=".WindowLaunch$Wide"
+            android:exported="false"
+            android:taskAffinity="io.github.bubbagum88.questshell.window"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:theme="@android:style/Theme.Material.NoActionBar"
+            android:label="-">
+            <layout android:defaultWidth="1827dp" android:defaultHeight="783dp" android:gravity="top|end" />
+            <meta-data android:name="com.oculus.vrshell.supports_free_resizing" android:value="true" />
+            <meta-data android:name="com.oculus.vrshell.free_resizing_limits" android:value="630,2520,270,1080" />
+            <meta-data android:name="com.oculus.vrdesktop.control_bar_config"
+                android:value="{'show_title':false, 'use_activity_label':true}" />
+        </activity>
+    </application>
+</manifest>

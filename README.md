@@ -49,6 +49,10 @@ the two branches are kept separate and are not merged into each other.
   back; a pinned app stays in the dock. A renamed app is found by either
   name; Rename > Own name undoes it. Both are kept in Quest Shell's own
   storage. The idea comes from Lightning Launcher (see Credits).
+- **Window size** for 2D apps (long-press > Window size): the app's own
+  window, or phone, small 4:3, medium, large or huge 16:9, portrait or wide
+  21:9, remembered per app. Not every app accepts a set size. Taken from
+  Lightning Launcher (see Credits); not yet tried on a Quest 1.
 - The list updates when apps are installed or removed.
 - **Settings** (each section opens on its own):
   - *Brightness (test)*: writes Android's own brightness setting, to find
@@ -175,4 +179,6 @@ GPL-3.0, see [LICENSE](LICENSE).
 
 - [Lightning Launcher](https://github.com/threethan/LightningLauncher) by
   Ethan Medeiros (threethan), GPL-3.0: the design of hiding and renaming
-  apps. Files that adapt its code say so at the top.
+  apps, and the window-size launch (`WindowLaunch`, `WindowSize` and core's
+  manifest adapt its chain-load activities). Files that adapt its code say
+  so at the top.

@@ -23,6 +23,7 @@ public final class AppMenu {
     private static final int UNINSTALL = 5;
     private static final int HIDE = 8;
     private static final int RENAME = 9;
+    private static final int WINDOW = 10;
 
     private AppMenu() {}
 
@@ -41,6 +42,7 @@ public final class AppMenu {
         if (host.recents().contains(app.packageName)) {
             menu.add(Menu.NONE, FORGET, Menu.NONE, "Remove from recents");
         }
+        if (!app.vr) menu.add(Menu.NONE, WINDOW, Menu.NONE, "Window size");
         menu.add(Menu.NONE, RENAME, Menu.NONE, "Rename");
         menu.add(Menu.NONE, HIDE, Menu.NONE, app.hidden ? "Unhide" : "Hide");
         menu.add(Menu.NONE, INFO, Menu.NONE, "App info");
@@ -73,6 +75,9 @@ public final class AppMenu {
                 case RENAME:
                     showRename(host, app);
                     return true;
+                case WINDOW:
+                    showWindowSize(host, app);
+                    return true;
                 case INFO:
                     openAppInfo(context, app);
                     return true;
@@ -86,6 +91,25 @@ public final class AppMenu {
             return true;
         });
         popup.show();
+    }
+
+    /** Picks the window size the 2D app opens in from now on; Open opens it right away. */
+    private static void showWindowSize(ShellHost host, AppEntry app) {
+        Context context = host.context();
+        WindowSize[] sizes = WindowSize.values();
+        String[] labels = new String[sizes.length];
+        for (int i = 0; i < sizes.length; i++) labels[i] = sizes[i].label;
+        int[] picked = { host.custom().windowSize(app.packageName).ordinal() };
+        new AlertDialog.Builder(context)
+                .setTitle("Open " + app.label + " in")
+                .setSingleChoiceItems(labels, picked[0], (d, which) -> picked[0] = which)
+                .setPositiveButton("Save", (d, w) -> host.custom().setWindowSize(app.packageName, sizes[picked[0]]))
+                .setNeutralButton("Save and open", (d, w) -> {
+                    host.custom().setWindowSize(app.packageName, sizes[picked[0]]);
+                    host.launch(app);
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     /** Asks for a new name; an empty name or "Own name" goes back to the app's own. */

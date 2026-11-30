@@ -23,6 +23,8 @@ import io.github.bubbagum88.questshell.core.Pins;
 import io.github.bubbagum88.questshell.core.Recents;
 import io.github.bubbagum88.questshell.core.ShellFeature;
 import io.github.bubbagum88.questshell.core.ShellHost;
+import io.github.bubbagum88.questshell.core.WindowLaunch;
+import io.github.bubbagum88.questshell.core.WindowSize;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -124,7 +126,9 @@ public class MainActivity extends Activity implements ShellHost {
     @Override
     public void launch(AppEntry app) {
         try {
-            startActivity(app.launchIntent);
+            WindowSize size = app.vr ? WindowSize.OWN : custom.windowSize(app.packageName);
+            if (size == WindowSize.OWN) startActivity(app.launchIntent);
+            else WindowLaunch.open(this, size, app.launchIntent);
             recents.touch(app.packageName);
         } catch (ActivityNotFoundException | SecurityException e) {
             Toast.makeText(this, "Couldn't open " + app.label + ": " + e.getMessage(), Toast.LENGTH_LONG).show();
