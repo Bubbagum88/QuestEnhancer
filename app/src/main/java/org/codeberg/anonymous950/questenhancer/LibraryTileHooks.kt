@@ -18,11 +18,25 @@ import de.robv.android.xposed.XposedHelpers
  *    No Meta flag does this: LibraryViewModel.getItems() only shows them in the
  *    Unknown Sources filter (and the launch-together page). Meta's own
  *    LibraryCopresenceHelper.addUnknownSourcesToItems builds the heading and tiles.
+ * 3. `persist.qe.dock_library_questshell=1`: the dock's Library button opens Quest
+ *    Shell (io.github.bubbagum88.questshell) instead of Meta's Library, if it is
+ *    installed. The button is the fake app `library_system_app`; when the dock builds
+ *    its buttons, DynamicAppsUtil.getDefaultRoute gives it `systemux://library`, and a
+ *    click navigates there. A package name as the route launches that app (as Meta's
+ *    Library does for every tile), so we return Quest Shell's. Read when the dock
+ *    builds its buttons, so a change shows after the dock rebuilds (a SystemUX restart
+ *    always does). Every other way into `systemux://library` is left alone.
  */
 object LibraryTileHooks {
     private const val TAG = "QuestEnhancer/Library"
     private const val HIDE_PROP = "persist.qe.library_hide"
     private const val SIDELOADS_PROP = "persist.qe.library_sideloads"
+    private const val DOCK_LIBRARY_PROP = "persist.qe.dock_library_questshell"
+
+    private const val DYNAMIC_APPS_UTIL = "com.oculus.panelapp.anytimeui.utils.DynamicAppsUtil"
+    private const val APP = "com.oculus.library.model.App"
+    private const val LIBRARY_BUTTON = "library_system_app"
+    private const val QUEST_SHELL = "io.github.bubbagum88.questshell"
 
     private const val FAKE_APP_UTILS = "com.oculus.panelapp.library.utils.LibraryFakeAppUtils"
     private const val LIBRARY_VM = "com.oculus.panelapp.library.LibraryViewModel"
@@ -33,6 +47,7 @@ object LibraryTileHooks {
     fun install(cl: ClassLoader) {
         hook("hide tiles") { hookHideTiles(cl) }
         hook("sideloads in All") { hookSideloadsInAll(cl) }
+        hook("dock Library button") { hookDockLibraryButton(cl) }
     }
 
     private fun hook(name: String, block: () -> Unit) {
@@ -92,5 +107,30 @@ object LibraryTileHooks {
                 items.addAll(at, extra)
             }
         })
+    }
+
+    private fun hookDockLibraryButton(cl: ClassLoader) {
+        XposedHelpers.findAndHookMethod(
+            DYNAMIC_APPS_UTIL, cl, "getDefaultRoute", XposedHelpers.findClass(APP, cl),
+            object : XC_MethodHook() {
+                override fun afterHookedMethod(param: MethodHookParam) {
+                    if (prop(DOCK_LIBRARY_PROP) != "1") return
+                    val app = param.args[0] ?: return
+                    if (XposedHelpers.getObjectField(app, "packageName") != LIBRARY_BUTTON) return
+                    if (!questShellInstalled()) {
+                        XposedBridge.log("$TAG: dock Library button: Quest Shell not installed, keeping Meta's Library")
+                        return
+                    }
+                    param.result = QUEST_SHELL
+                }
+            })
+    }
+
+    private fun questShellInstalled(): Boolean = try {
+        val context = android.app.AndroidAppHelper.currentApplication()
+        context.packageManager.getPackageInfo(QUEST_SHELL, 0)
+        true
+    } catch (t: Throwable) {
+        false
     }
 }

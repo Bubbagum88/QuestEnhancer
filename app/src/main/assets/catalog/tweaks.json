@@ -872,12 +872,12 @@
       "id": "library-tiles",
       "name": "Library tiles",
       "area": "Library",
-      "summary": "Choose which of Meta's built-in tiles (Settings, Files, Dogfood, Events...) the Library shows, and show your sideloaded apps in the All list too. Hooks in SystemUX, set with system properties.",
+      "summary": "Choose which of Meta's built-in tiles (Settings, Files, Dogfood, Events...) the Library shows, show your sideloaded apps in the All list too, and make the dock's Library button open Quest Shell. Hooks in SystemUX, set with system properties.",
       "author": "Bubbagum88",
       "url": "https://github.com/Bubbagum88/QuestEnhancer/blob/main/app/src/main/java/org/codeberg/anonymous950/questenhancer/LibraryTileHooks.kt",
       "licence": "GPL-3.0",
       "risk": "safe",
-      "check": "h=$(getprop persist.qe.library_hide); for t in SETTINGS FILE_MANAGER FILE_VIEWER SHARE PEOPLE MESSENGER EVENTS DOGFOOD_HUB HANDS_TUTORIAL FIT_AND_FOCUS_TUTORIAL; do case \",$h,\" in *,$t,*) echo \"tile_$t=hidden\";; *) echo \"tile_$t=shown\";; esac; done; echo \"sideloads=$(getprop persist.qe.library_sideloads)\"",
+      "check": "h=$(getprop persist.qe.library_hide); for t in SETTINGS FILE_MANAGER FILE_VIEWER SHARE PEOPLE MESSENGER EVENTS DOGFOOD_HUB HANDS_TUTORIAL FIT_AND_FOCUS_TUTORIAL; do case \",$h,\" in *,$t,*) echo \"tile_$t=hidden\";; *) echo \"tile_$t=shown\";; esac; done; echo \"sideloads=$(getprop persist.qe.library_sideloads)\"; echo \"dock_library=$(getprop persist.qe.dock_library_questshell)\"",
       "controls": [
         {
           "type": "header",
@@ -890,6 +890,18 @@
           "on": "setprop persist.qe.library_sideloads 1",
           "off": "setprop persist.qe.library_sideloads 0",
           "hint": "Under an Unknown Sources heading, after Meta's apps"
+        },
+        {
+          "type": "header",
+          "label": "Dock's Library button"
+        },
+        {
+          "type": "switch",
+          "label": "Opens Quest Shell",
+          "state": "^dock_library=1$",
+          "on": "setprop persist.qe.dock_library_questshell 1",
+          "off": "setprop persist.qe.dock_library_questshell 0",
+          "hint": "If Quest Shell is installed. Shows after the dock rebuilds (a SystemUX restart always does)"
         },
         {
           "type": "header",
