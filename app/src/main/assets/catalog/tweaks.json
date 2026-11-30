@@ -39,8 +39,8 @@
           "type": "switch",
           "label": "Block Meta app auto-updates",
           "state": "^in scope$",
-          "on": "sh /data/adb/modules/zygisk_vector/cli scope set org.codeberg.anonymous950.questenhancer com.oculus.systemux/0 com.oculus.vrshell/0 com.oculus.panelapp.settings/0 com.oculus.horizon/0 com.oculus.vrcast/0 com.oculus.ocms/0",
-          "off": "sh /data/adb/modules/zygisk_vector/cli scope set org.codeberg.anonymous950.questenhancer com.oculus.systemux/0 com.oculus.vrshell/0 com.oculus.panelapp.settings/0 com.oculus.horizon/0 com.oculus.vrcast/0",
+          "on": "sh /data/adb/modules/zygisk_vector/cli scope set org.codeberg.anonymous950.questenhancer com.oculus.systemux/0 com.oculus.vrshell/0 com.oculus.panelapp.settings/0 com.oculus.horizon/0 com.oculus.vrcast/0 com.oculus.os.vrusb/0 com.oculus.ocms/0",
+          "off": "sh /data/adb/modules/zygisk_vector/cli scope set org.codeberg.anonymous950.questenhancer com.oculus.systemux/0 com.oculus.vrshell/0 com.oculus.panelapp.settings/0 com.oculus.horizon/0 com.oculus.vrcast/0 com.oculus.os.vrusb/0",
           "hint": "QuestEnhancer's OCMS hook. OCMS itself must stay enabled.",
           "confirmOff": "Meta's apps can update themselves again. That once broke Chats on this firmware. Allow app auto-updates?"
         }
@@ -1220,6 +1220,14 @@
       "check": "sh /data/adb/modules/zygisk_vector/cli scope ls org.codeberg.anonymous950.questenhancer",
       "onIf": "com\\.oculus\\.systemux",
       "controls": [
+        {
+          "type": "switch",
+          "label": "Always allow MTP connections",
+          "hint": "Plugging into a computer opens file transfer (MTP) without asking. Adds com.oculus.os.vrusb to this app's scope.",
+          "preference": "always_allow_mtp",
+          "preferenceDefault": false,
+          "on": "L=\"com.oculus.systemux/0 com.oculus.vrshell/0 com.oculus.panelapp.settings/0 com.oculus.horizon/0 com.oculus.vrcast/0 com.oculus.os.vrusb/0\"; sh /data/adb/modules/zygisk_vector/cli scope ls org.codeberg.anonymous950.questenhancer | grep -q com.oculus.ocms && L=\"$L com.oculus.ocms/0\"; sh /data/adb/modules/zygisk_vector/cli scope set org.codeberg.anonymous950.questenhancer $L; p=$(pidof com.oculus.os.vrusb); [ -n \"$p\" ] && kill $p; true"
+        },
         {
           "type": "switch",
           "label": "Block device config updates",
