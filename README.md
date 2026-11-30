@@ -45,6 +45,15 @@ the two branches are kept separate and are not merged into each other.
 - **Launch**, **App info** and **Uninstall** (the system's uninstall prompt)
   from the long-press menu.
 - The list updates when apps are installed or removed.
+- **Settings** (each section opens on its own):
+  - *Brightness (test)*: writes Android's own brightness setting, to find
+    out whether it reaches the Quest 1 panel at all (Meta's slider uses its
+    VR runtime). Grant once: `adb shell appops set
+    io.github.bubbagum88.questshell WRITE_SETTINGS allow`.
+  - *Storage*: free space and the 10 biggest apps (with usage access, app
+    data and cache count too).
+  - *Android settings*: Android's own Developer options, Apps and Date &
+    time pages, not Meta's.
 - **Meta's Library** button (stock Quest firmware only) opens Meta's own
   Library. QuestEnhancer can make the dock's Library button open Quest
   Shell instead (Manager > Library tiles); this button keeps Meta's one
@@ -106,6 +115,7 @@ file, which Android deletes with the app, so nothing is left behind.
 | `core` | The app catalog (with usage times, `Usage`), the details page, pin storage (rules in `PinOrder`, with unit tests), the shared app tile and long-press menu, and the `ShellFeature` / `ShellHost` interfaces. |
 | `feature-dock` | The pinned row. |
 | `feature-quicksettings` | Clock, battery, volume, Wi-Fi and Bluetooth (words in `StatusText`, with unit tests). Brightness, mic, guardian and the rest need Meta's settings and come later. |
+| `feature-settings` | Settings sections, one class each (`SettingsSection`); rules in `SettingsText`, with unit tests. Root sections (LED, backlight, pairing) come later. |
 | `feature-library` | The app grid with search, filter and sort (rules in `LibraryQuery`, with unit tests). |
 | `app` | The window: stacks the features listed in `Features.java` and gives them the app list. |
 
