@@ -7,8 +7,8 @@ android {
         applicationId 'io.github.bubbagum88.questshell'
         minSdk 29
         targetSdk 29          // the Quest 1 is Android 10
-        versionCode 6
-        versionName '0.6'
+        versionCode 7
+        versionName '0.7'
     }
 }
 

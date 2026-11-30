@@ -17,14 +17,18 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Settings, batch 1 (spec 05): one button per section; each opens on its
+ * Settings, batches 1 and 2 (specs 05 and 06): one button per section; each opens on its
  * own. A section can be dropped by removing its line in {@link #SECTIONS}.
  */
 public final class SettingsFeature implements ShellFeature {
     private static final List<SettingsSection> SECTIONS = Arrays.asList(
             new BrightnessSection(),
             new StorageSection(),
-            new AndroidPagesSection());
+            new AndroidPagesSection(),
+            new LedSection(),
+            new BacklightSection(),
+            new PairingSection(),
+            new AdbSection());
 
     @Override public String title() { return "Settings"; }
 
