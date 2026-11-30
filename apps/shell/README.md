@@ -16,6 +16,23 @@ any other 2D app, from Unknown Sources in the library.
   account is involved.
 - **Launch**, **App info** and **Uninstall** (the system's uninstall prompt).
 
+## Modules
+
+Each part of the shell is its own Gradle module, and features use only
+`core`, never each other, so any feature can be left out of a build.
+
+| Module | What it holds |
+| --- | --- |
+| `core` | App catalog (`Catalog`), pins storage (`Pins`, rules in `PinOrder`), the shared tile and long-press menu, and the `ShellFeature` / `ShellHost` interfaces. Unit tests in `core/src/test`. |
+| `feature-dock` | The pinned row. |
+| `feature-library` | The app grid. |
+| `app` | The window: stacks the features listed in `Features.java` and feeds them the app list. |
+
+To add a feature: a new `feature-NAME` module implementing `ShellFeature`
+(with its own README), then one line each in `settings.gradle`,
+`app/build.gradle` and `Features.java`. Only `core` may hold anything
+specific to Meta's firmware, behind a clearly marked adapter.
+
 What it does not do yet: replace Meta's dock in place. VrShell decides
 which panel is the dock, and VrShell has not been read yet (see the
 design notes in the private research repo).

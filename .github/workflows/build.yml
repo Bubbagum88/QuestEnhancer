@@ -90,9 +90,9 @@ jobs:
       - name: Build Developer Options app
         working-directory: apps/devoptions
         run: gradle --no-daemon :app:assembleDebug
-      - name: Build Quest Shell app
+      - name: Test and build Quest Shell app
         working-directory: apps/shell
-        run: gradle --no-daemon :app:assembleDebug
+        run: gradle --no-daemon :core:testDebugUnitTest :app:assembleDebug
       - name: Set up Android NDK
         uses: nttld/setup-ndk@v1
         id: ndk
