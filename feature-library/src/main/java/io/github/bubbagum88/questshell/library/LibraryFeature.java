@@ -4,8 +4,10 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.BaseAdapter;
@@ -72,6 +74,16 @@ public final class LibraryFeature implements ShellFeature {
                 search = s.toString();
                 update();
             }
+        });
+        // Enter (or the keyboard's Go) opens the first app shown, as in Lightning Launcher.
+        searchBox.setImeOptions(EditorInfo.IME_ACTION_GO);
+        searchBox.setOnEditorActionListener((v, actionId, event) -> {
+            boolean enter = actionId == EditorInfo.IME_ACTION_GO
+                    || (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER
+                        && event.getAction() == KeyEvent.ACTION_DOWN);
+            if (!enter) return false;
+            if (!shown.isEmpty()) host.launch(shown.get(0));
+            return true;
         });
         bar.addView(searchBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         bar.addView(spinner(context, Filter.values(), filter.ordinal(), i -> {

@@ -9,7 +9,12 @@ public final class AppEntry {
     public static final String STORE_INSTALLER = "com.oculus.ocms";
 
     public final String packageName;
-    public final String label;
+    /** The app's own name, from Android. */
+    public final String realLabel;
+    /** The name shown: the user's name for it if renamed, else {@link #realLabel}. */
+    public String label;
+    /** Hidden by the user: only the Library's Hidden filter shows it. */
+    public boolean hidden;
     public final Intent launchIntent;
     public final boolean vr;
     public final boolean system;
@@ -28,6 +33,7 @@ public final class AppEntry {
                     Drawable icon, String installer, String versionName, long versionCode, long apkBytes,
                     long firstInstallTime, long lastUpdateTime, long lastUsed) {
         this.packageName = packageName;
+        this.realLabel = label;
         this.label = label;
         this.launchIntent = launchIntent;
         this.vr = vr;

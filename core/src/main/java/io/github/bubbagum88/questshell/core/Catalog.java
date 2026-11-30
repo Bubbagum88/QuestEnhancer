@@ -31,6 +31,7 @@ public final class Catalog {
         PackageManager pm = context.getPackageManager();
         String self = context.getPackageName();
         Map<String, Long> used = Usage.lastUsed(context);
+        AppCustom custom = new AppCustom(context);
         List<AppEntry> apps = new ArrayList<>();
         for (PackageInfo pkg : pm.getInstalledPackages(PackageManager.GET_META_DATA)) {
             ApplicationInfo info = pkg.applicationInfo;
@@ -47,11 +48,13 @@ public final class Catalog {
             boolean system = (info.flags & ApplicationInfo.FLAG_SYSTEM) != 0
                     && (info.flags & ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) == 0;
             Long lastUsed = used.get(info.packageName);
-            apps.add(new AppEntry(info.packageName, pm.getApplicationLabel(info).toString(),
+            AppEntry entry = new AppEntry(info.packageName, pm.getApplicationLabel(info).toString(),
                     launch, vrActivity != null || isGearVrApp(info.metaData), system, info.loadIcon(pm),
                     installerOf(pm, info.packageName), pkg.versionName, pkg.getLongVersionCode(),
                     new File(info.sourceDir).length(), pkg.firstInstallTime, pkg.lastUpdateTime,
-                    lastUsed == null ? 0 : lastUsed));
+                    lastUsed == null ? 0 : lastUsed);
+            custom.apply(entry);
+            apps.add(entry);
         }
         Collator collator = Collator.getInstance();
         apps.sort((a, b) -> collator.compare(a.label, b.label));

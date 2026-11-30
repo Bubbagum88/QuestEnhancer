@@ -64,4 +64,22 @@ public class LibraryQueryTest {
         assertFalse(LibraryQuery.matchesSearch(beat, "zzz"));
         assertTrue(LibraryQuery.apply(all, Filter.ALL, Sort.A_TO_Z, "zzz").isEmpty());
     }
+
+    @Test public void hiddenAppsOnlyUnderHidden() {
+        AppEntry hidden = app("Hidden Game", true, false, null, 400, 0);
+        hidden.hidden = true;
+        List<AppEntry> withHidden = Arrays.asList(beat, files, hidden);
+        assertEquals(Arrays.asList("Beat Saber", "files"), labels(LibraryQuery.apply(withHidden, Filter.ALL, Sort.A_TO_Z, null)));
+        assertEquals(Arrays.asList("Beat Saber"), labels(LibraryQuery.apply(withHidden, Filter.VR, Sort.A_TO_Z, null)));
+        assertEquals(Arrays.asList(), labels(LibraryQuery.apply(withHidden, Filter.ALL, Sort.A_TO_Z, "hidden")));
+        assertEquals(Arrays.asList("Hidden Game"), labels(LibraryQuery.apply(withHidden, Filter.HIDDEN, Sort.A_TO_Z, null)));
+    }
+
+    @Test public void searchFindsRenamedAppByEitherName() {
+        AppEntry renamed = app("Ocarina VR", true, false, null, 300, 0);
+        renamed.label = "Zelda";
+        List<AppEntry> list = Arrays.asList(beat, renamed);
+        assertEquals(Arrays.asList("Zelda"), labels(LibraryQuery.apply(list, Filter.ALL, Sort.A_TO_Z, "zel")));
+        assertEquals(Arrays.asList("Zelda"), labels(LibraryQuery.apply(list, Filter.ALL, Sort.A_TO_Z, "ocarina")));
+    }
 }

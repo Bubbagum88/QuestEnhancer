@@ -29,13 +29,14 @@ the two branches are kept separate and are not merged into each other.
 ## What works today
 
 - **Library**: every installed app that can be launched, including VR apps
-  that have no normal launcher entry, each marked VR or 2D. Search by name,
-  filter (All apps, VR, 2D, Sideloaded, Store apps, System) and sort (most
+  that have no normal launcher entry, each marked VR or 2D. Search by name
+  (Enter opens the first app found),
+  filter (All apps, VR, 2D, Sideloaded, Store apps, System, Hidden) and sort (most
   or least recent, name A to Z or Z to A); filter and sort are remembered.
   "All apps" leaves out system apps; the System filter shows them.
 - **Details** (long-press > Details): version, VR or 2D, where it came from
   (Meta store, sideloaded, system), APK size, total size, install and update
-  dates, last used, and Open / App info / Uninstall.
+  dates, last used, total time used, and Open / App info / Uninstall.
 - **Pins**: long-press an app to pin it. Any number, in your order (Move
   left / Move right).
 - **Recents** in the dock, after the pins: the apps you opened last, from
@@ -44,6 +45,15 @@ the two branches are kept separate and are not merged into each other.
   from recents.
 - **Launch**, **App info** and **Uninstall** (the system's uninstall prompt)
   from the long-press menu.
+- **Hide** and **Rename** (long-press). A hidden app leaves every list
+  but the Library's *Hidden* filter, where long-press > Unhide brings it
+  back; a pinned app stays in the dock. A renamed app is found by either
+  name; Rename > Own name undoes it. Both are kept in Quest Shell's own
+  storage. The idea comes from Lightning Launcher (see Credits).
+- **Window size** for 2D apps (long-press > Window size): the app's own
+  window, or phone, small 4:3, medium, large or huge 16:9, portrait or wide
+  21:9, remembered per app. Not every app accepts a set size. Taken from
+  Lightning Launcher (see Credits); not yet tried on a Quest 1.
 - The list updates when apps are installed or removed.
 - **Settings** (each section opens on its own):
   - *Brightness (test)*: writes Android's own brightness setting, to find
@@ -165,3 +175,12 @@ Bubbagum88.
 ## Licence
 
 GPL-3.0, see [LICENSE](LICENSE).
+
+## Credits
+
+- [Lightning Launcher](https://github.com/threethan/LightningLauncher) by
+  Ethan Medeiros (threethan), GPL-3.0: the design of hiding and renaming
+  apps, time used in Details, Enter in search opening the first result,
+  and the window-size launch (`WindowLaunch`, `WindowSize` and core's
+  manifest adapt its chain-load activities). Files that adapt its code say
+  so at the top.
