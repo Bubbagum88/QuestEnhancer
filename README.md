@@ -131,14 +131,18 @@ Rules:
 
 ### Build it yourself
 
-Needs JDK 17, the Android SDK (platform 34) and Gradle 8.9:
+Needs JDK 17 and the Android SDK (platform 34), with `ANDROID_HOME` set or
+`sdk.dir=...` in a `local.properties` file. The Gradle wrapper fetches
+Gradle 8.9 itself:
 
 ```
-gradle testDebugUnitTest :app:assembleDebug
+git clone -b shell https://github.com/Bubbagum88/QuestEnhancer questshell
+cd questshell
+./gradlew testDebugUnitTest :app:assembleDebug     (gradlew.bat on Windows)
 ```
 
 The APK is `app/build/outputs/apk/debug/app-debug.apk`. CI runs the same
-command on every push (`.github/workflows/build.yml`).
+build on every push (`.github/workflows/build.yml`).
 
 ## Testing it
 
