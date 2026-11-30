@@ -16,7 +16,7 @@ Gap: an OS update already downloaded before 1/2 were set still installs.
 Quest 1 firmware doesn't have, and re-enabled it: a crash loop (see 02).
 
 **What decides it** (OCMS 50.0.0.198.257 / 455911499, read in
-`meta-apps/UPDATE-BLOCKING-RESEARCH.md`): OCMS's periodic auto-update asks
+`research/updates-and-flags/update-blocking.md`): OCMS's periodic auto-update asks
 `com.oculus.autoupdates.AutoUpdateScheduler.A01(enterpriseMode)`. That needs OCMS to
 hold `WRITE_EXTERNAL_STORAGE` and then reads the account's "auto-update apps" setting
 (`auto_updates_enabled` in the Oculus Profile provider). Meta's own apps are not
