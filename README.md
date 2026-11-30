@@ -54,6 +54,17 @@ the two branches are kept separate and are not merged into each other.
     data and cache count too).
   - *Android settings*: Android's own Developer options, Apps and Date &
     time pages, not Meta's.
+  - Root sections (need root through Magisk; pick "Forever" in its
+    prompt). They drive QuestEnhancer's own tools and keep no state of
+    their own:
+    - *Status LED*: effect, colour, brightness and speed while worn, and
+      the charging effect and colour (`questled`, QuestEnhancer fix 09).
+    - *Backlight*: hold the display at a value (`qebacklight`, fix 12).
+    - *Controllers*: pair a right or left Touch controller with the
+      firmware's `pairing_ctl`.
+    - *Wireless adb*: adb over Wi-Fi on port 5555 from the next restart
+      (`persist.adb.tcp.port`; a system setting, so it stays if Quest
+      Shell is uninstalled).
 - **Meta's Library** button (stock Quest firmware only) opens Meta's own
   Library. QuestEnhancer can make the dock's Library button open Quest
   Shell instead (Manager > Library tiles); this button keeps Meta's one
@@ -115,7 +126,7 @@ file, which Android deletes with the app, so nothing is left behind.
 | `core` | The app catalog (with usage times, `Usage`), the details page, pin storage (rules in `PinOrder`, with unit tests), the shared app tile and long-press menu, and the `ShellFeature` / `ShellHost` interfaces. |
 | `feature-dock` | The pinned row. |
 | `feature-quicksettings` | Clock, battery, volume, Wi-Fi and Bluetooth (words in `StatusText`, with unit tests). Brightness, mic, guardian and the rest need Meta's settings and come later. |
-| `feature-settings` | Settings sections, one class each (`SettingsSection`); rules in `SettingsText`, with unit tests. Root sections (LED, backlight, pairing) come later. |
+| `feature-settings` | Settings sections, one class each (`SettingsSection`); rules in `SettingsText`, with unit tests. `RootSection` runs root tools off the main thread; their fixed choices and commands are in `RootOptions`, with unit tests. `core` has `Root` (`su -c`). |
 | `feature-library` | The app grid with search, filter and sort (rules in `LibraryQuery`, with unit tests). |
 | `app` | The window: stacks the features listed in `Features.java` and gives them the app list. |
 
