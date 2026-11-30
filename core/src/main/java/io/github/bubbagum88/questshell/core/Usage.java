@@ -30,6 +30,31 @@ public final class Usage {
         return mode == AppOpsManager.MODE_ALLOWED;
     }
 
+    /**
+     * Total time the app was in front, in ms, over the usage history Android
+     * keeps (about two years here); -1 without usage access. Playtime idea
+     * from Lightning Launcher's PlaytimeHelper (Ethan Medeiros, GPL-3.0).
+     */
+    public static long timeInFront(Context context, String pkg) {
+        if (!hasAccess(context)) return -1;
+        UsageStatsManager usm = (UsageStatsManager) context.getSystemService(Context.USAGE_STATS_SERVICE);
+        if (usm == null) return -1;
+        long now = System.currentTimeMillis();
+        Map<String, UsageStats> stats = usm.queryAndAggregateUsageStats(now - TWO_YEARS_MS, now);
+        UsageStats s = stats == null ? null : stats.get(pkg);
+        return s == null ? 0 : s.getTotalTimeInForeground();
+    }
+
+    /** "2 h 5 min", "12 min", "under a minute" or "not used". */
+    public static String duration(long ms) {
+        if (ms <= 0) return "not used";
+        long minutes = ms / 60_000;
+        if (minutes == 0) return "under a minute";
+        long hours = minutes / 60;
+        if (hours == 0) return minutes + " min";
+        return hours + " h" + (minutes % 60 == 0 ? "" : " " + (minutes % 60) + " min");
+    }
+
     /** Package name to last-used time in ms; empty without usage access. */
     public static Map<String, Long> lastUsed(Context context) {
         Map<String, Long> out = new HashMap<>();

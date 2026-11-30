@@ -29,13 +29,14 @@ the two branches are kept separate and are not merged into each other.
 ## What works today
 
 - **Library**: every installed app that can be launched, including VR apps
-  that have no normal launcher entry, each marked VR or 2D. Search by name,
+  that have no normal launcher entry, each marked VR or 2D. Search by name
+  (Enter opens the first app found),
   filter (All apps, VR, 2D, Sideloaded, Store apps, System, Hidden) and sort (most
   or least recent, name A to Z or Z to A); filter and sort are remembered.
   "All apps" leaves out system apps; the System filter shows them.
 - **Details** (long-press > Details): version, VR or 2D, where it came from
   (Meta store, sideloaded, system), APK size, total size, install and update
-  dates, last used, and Open / App info / Uninstall.
+  dates, last used, total time used, and Open / App info / Uninstall.
 - **Pins**: long-press an app to pin it. Any number, in your order (Move
   left / Move right).
 - **Recents** in the dock, after the pins: the apps you opened last, from
@@ -179,6 +180,7 @@ GPL-3.0, see [LICENSE](LICENSE).
 
 - [Lightning Launcher](https://github.com/threethan/LightningLauncher) by
   Ethan Medeiros (threethan), GPL-3.0: the design of hiding and renaming
-  apps, and the window-size launch (`WindowLaunch`, `WindowSize` and core's
+  apps, time used in Details, Enter in search opening the first result,
+  and the window-size launch (`WindowLaunch`, `WindowSize` and core's
   manifest adapt its chain-load activities). Files that adapt its code say
   so at the top.

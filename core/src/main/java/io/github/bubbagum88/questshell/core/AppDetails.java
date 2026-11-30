@@ -30,6 +30,8 @@ public final class AppDetails {
         line(text, "Updated", date(context, app.lastUpdateTime));
         line(text, "Last used", app.lastUsed > 0 ? date(context, app.lastUsed)
                 : Usage.hasAccess(context) ? "not used" : "needs usage access");
+        long played = Usage.timeInFront(context, app.packageName);
+        line(text, "Time used", played < 0 ? "needs usage access" : Usage.duration(played));
 
         AlertDialog.Builder builder = new AlertDialog.Builder(context)
                 .setTitle(app.label)
