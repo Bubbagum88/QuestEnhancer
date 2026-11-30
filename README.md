@@ -127,6 +127,7 @@ Each fix has its own folder with:
 | App | What it does | Status |
 | --- | --- | --- |
 | [devoptions](apps/devoptions) | "Developer Options" icon in the app library | Opens the page on the headset (2026-11-05) |
+| [shell](apps/shell) | "Quest Shell": open-source Library and pins, no account (preview) | Built by CI only; not tried on a headset |
 
 ## Builds
 

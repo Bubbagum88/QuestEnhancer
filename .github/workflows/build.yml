@@ -90,6 +90,9 @@ jobs:
       - name: Build Developer Options app
         working-directory: apps/devoptions
         run: gradle --no-daemon :app:assembleDebug
+      - name: Build Quest Shell app
+        working-directory: apps/shell
+        run: gradle --no-daemon :app:assembleDebug
       - name: Set up Android NDK
         uses: nttld/setup-ndk@v1
         id: ndk
@@ -104,6 +107,7 @@ jobs:
         run: |
           mkdir -p out
           cp apps/devoptions/app/build/outputs/apk/debug/app-debug.apk out/devoptions-${{ github.run_number }}.apk
+          cp apps/shell/app/build/outputs/apk/debug/app-debug.apk out/questshell-${{ github.run_number }}.apk
           for m in fixes/*/module; do
             fix=$(basename "$(dirname "$m")")
             (cd "$m" && zip -r -X "$GITHUB_WORKSPACE/out/$fix-r${{ github.run_number }}.zip" . -x '.gitkeep' -x '*/.gitkeep')
