@@ -1,7 +1,7 @@
 # 06: QuestEnhancer (Xposed module, via Vector)
 
 [Bubbagum88/QuestEnhancer](https://github.com/Bubbagum88/QuestEnhancer) (fork of
-Anonymous941's, GPL-3.0) hooks SystemUX, VrShell and Settings: feature flags, Pin/Unpin for
+Anonymous941's, GPL-3.0) hooks SystemUX, VrShell, Settings, Horizon, vrcast and vrusb (OCMS opt-in, fix 08): feature flags, Pin/Unpin for
 Unknown Sources apps, and (our additions, `DockLibraryHooks.kt`) up to 10 pinned apps, no
 default Messenger/Share pins, and a local-apps Library when there is no Meta account.
 Build: GitHub Actions on the fork (branch `claude/project-thread-a9maiw`), artifact APK.
