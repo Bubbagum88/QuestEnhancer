@@ -227,6 +227,9 @@ class ManagerActivity : Activity() {
                 }
                 box.addView(Switch(this).apply {
                     isChecked = isOn
+                    // A hook switch is saved where the hooks read it only while QE runs in
+                    // Vector; turned off there, a change would be lost (see moduleOffRow).
+                    isEnabled = moduleActive || c.preference.isEmpty()
                     setOnCheckedChangeListener { _, checked ->
                         // Cancelled: redraw, which puts the switch back.
                         confirmThen(if (checked) c.confirmOn else c.confirmOff, { drawContent() }) {
@@ -263,6 +266,7 @@ class ManagerActivity : Activity() {
                     setPadding(0, dp(8), 0, 0)
                 }
                 row.addView(SeekBar(this).apply {
+                    isEnabled = moduleActive // saved for the hooks, as a hook switch is
                     max = c.max - c.min
                     progress = now - c.min
                     setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -704,7 +708,7 @@ class ManagerActivity : Activity() {
         setPadding(dp(20), dp(14), dp(20), dp(14))
         background = rounded(selected)
         addView(label("QuestEnhancer is turned off in Vector, so its hooks aren't running and the " +
-            "QuestEnhancer hooks switches do nothing. Turn it back on in Vector, then restart " +
+            "QuestEnhancer hooks switches are greyed out. Turn it back on in Vector, then restart " +
             "the headset.", 15f, Color.WHITE),
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
     }
