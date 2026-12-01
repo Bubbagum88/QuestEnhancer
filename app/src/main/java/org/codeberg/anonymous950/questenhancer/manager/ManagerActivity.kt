@@ -53,7 +53,19 @@ class ManagerActivity : Activity() {
     /** The Manager's own state, in the app's data (gone with the app, nothing left on the headset). */
     private val managerPrefs by lazy { getSharedPreferences("manager", MODE_PRIVATE) }
 
-    private val preferences by lazy { getSharedPreferences("xposed_preferences", @Suppress("DEPRECATION") @SuppressLint("WorldReadableFiles") MODE_WORLD_READABLE) }
+    /** False when Vector isn't running the module in this app (it is turned off in Vector): the hook
+     *  switches can't be shared with the hooked apps then, so they are shown but say so. */
+    private var moduleActive = true
+
+    private val preferences by lazy {
+        try {
+            getSharedPreferences("xposed_preferences", @Suppress("DEPRECATION") @SuppressLint("WorldReadableFiles") MODE_WORLD_READABLE)
+        } catch (e: SecurityException) {
+            // Only Vector lets a module app use MODE_WORLD_READABLE; without it Android throws.
+            moduleActive = false
+            getSharedPreferences("xposed_preferences", MODE_PRIVATE)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -120,6 +132,8 @@ class ManagerActivity : Activity() {
             if (loading) "Reading from the headset..." else "What is set on this headset now.",
             13f, dim).apply { setPadding(0, 0, 0, dp(16)) })
         if (!loading && RootShell.isRefused) content.addView(noRootRow())
+        preferences // reads moduleActive
+        if (!moduleActive) content.addView(moduleOffRow())
         if (rebootNeeded) content.addView(rebootRow())
         if (systemUxRestartNeeded) content.addView(restartSystemUxRow())
         for (t in tweaks.filter { it.area == area }) content.addView(row(t))
@@ -681,6 +695,18 @@ class ManagerActivity : Activity() {
         layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             bottomMargin = dp(12)
         }
+    }
+
+    /** QuestEnhancer is turned off in Vector: its hooks don't load, and hook switches have no effect. */
+    private fun moduleOffRow() = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(20), dp(14), dp(20), dp(14))
+        background = rounded(selected)
+        addView(label("QuestEnhancer is turned off in Vector, so its hooks aren't running and the " +
+            "QuestEnhancer hooks switches do nothing. Turn it back on in Vector, then restart " +
+            "the headset.", 15f, Color.WHITE),
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
     }
 
     /**
