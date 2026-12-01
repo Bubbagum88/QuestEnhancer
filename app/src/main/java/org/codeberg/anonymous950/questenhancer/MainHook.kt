@@ -179,10 +179,11 @@ class MainHook : IXposedHookLoadPackage {
 
         safely("dock and library") {
         // dock: 10 pins, no default pins; Library without a Meta account
-        DockLibraryHooks.install(
-            lpparam.classLoader,
-            preferences.getInt("dock_max_pins", DockLibraryHooks.MOST_PINNED)
-        )
+        val pins = preferences.getInt("dock_max_pins", DockLibraryHooks.MOST_PINNED)
+        // Diagnostic: a run that can't read the settings falls back to 10 pins.
+        XposedBridge.log("QuestEnhancer/Dock: ${lpparam.processName} dock pins $pins " +
+            "(settings readable: ${preferences.file.canRead()}, saved: ${preferences.contains("dock_max_pins")})")
+        DockLibraryHooks.install(lpparam.classLoader, pins)
         LibraryTileHooks.install(lpparam.classLoader)
         }
 

@@ -122,7 +122,11 @@ object DockLibraryHooks {
             java.util.List::class.java, String::class.java, Int::class.javaPrimitiveType,
             object : XC_MethodHook() {
                 override fun beforeHookedMethod(param: MethodHookParam) {
-                    if (param.args[1] == PINNED_PREF_KEY) param.args[2] = maxPinned
+                    if (param.args[1] != PINNED_PREF_KEY) return
+                    param.args[2] = maxPinned
+                    // Diagnostic: who saves pins, and how many.
+                    XposedBridge.log("$TAG: saving ${(param.args[0] as List<*>).size} pins (cap $maxPinned, " +
+                        "${liveDocks.size} docks, dock ${System.identityHashCode(param.thisObject)})")
                 }
             })
 
