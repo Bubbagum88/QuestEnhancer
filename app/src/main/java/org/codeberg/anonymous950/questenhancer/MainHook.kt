@@ -586,6 +586,23 @@ class MainHook : IXposedHookLoadPackage {
             "isDebugBarEnabled",
             XC_MethodReplacement.returnConstant(preferences.getBoolean("enable_dock_debug_bar", false))
         )
+
+        // The debug bar slides out to the left of the profile button, but Meta widens the dock's
+        // window for it by only 140 (IA dock) or 192, and the bar's contents stay centred, so half
+        // of that lands on each side and the debug bar is cut off on the left. Widen it again by
+        // the same amount when the debug bar is on.
+        if (preferences.getBoolean("enable_dock_debug_bar", false)) safely("dock debug bar width") {
+            XposedHelpers.findAndHookMethod(
+                "com.oculus.panelapp.anytimeui.AnytimeUIAndroidPanelApp",
+                lpparam.classLoader,
+                "getBarViewWidth",
+                object : XC_MethodHook() {
+                    override fun afterHookedMethod(param: MethodHookParam) {
+                        val ia = XposedHelpers.callMethod(param.thisObject, "isAuiIAUpdateEnabled") as Boolean
+                        param.result = (param.result as Int) + if (ia) 140 else 192
+                    }
+                })
+        }
         }
     }
 
