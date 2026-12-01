@@ -59,6 +59,15 @@ class MainHook : IXposedHookLoadPackage {
             }
             return
         }
+        // VrShell: panel launch logging for Betta's dock work (off unless its property is set)
+        if (lpparam.packageName == "com.oculus.vrshell") {
+            try {
+                VrShellPanelLog.install(lpparam.classLoader)
+            } catch (t: Throwable) {
+                XposedBridge.log("QuestEnhancer/VrShellPanels: hook not installed: $t")
+            }
+            return
+        }
         if (!TARGET_PACKAGES.contains(lpparam.packageName)) {
             return
         }
@@ -179,10 +188,11 @@ class MainHook : IXposedHookLoadPackage {
 
         safely("dock and library") {
         // dock: 10 pins, no default pins; Library without a Meta account
-        DockLibraryHooks.install(
-            lpparam.classLoader,
-            preferences.getInt("dock_max_pins", DockLibraryHooks.MOST_PINNED)
-        )
+        val pins = preferences.getInt("dock_max_pins", DockLibraryHooks.MOST_PINNED)
+        // Diagnostic: a run that can't read the settings falls back to 10 pins.
+        XposedBridge.log("QuestEnhancer/Dock: ${lpparam.processName} dock pins $pins " +
+            "(settings readable: ${preferences.file.canRead()}, saved: ${preferences.contains("dock_max_pins")})")
+        DockLibraryHooks.install(lpparam.classLoader, pins)
         LibraryTileHooks.install(lpparam.classLoader)
         }
 
@@ -511,13 +521,28 @@ class MainHook : IXposedHookLoadPackage {
                 }
             })
 
-        // enable all shell features
+        // enable all shell features, except controlBar-v1: it says whether VrShell draws a
+        // control bar under this panel, which rounds the panel's bottom corners. Panels with
+        // it round only their top corners (QuickSettingsPanelApp, DestinationUiPanelApp);
+        // forced on inside VR apps, where VrShell draws none, their bottom corners were square.
         XposedHelpers.findAndHookMethod(
             "com.oculus.vrshell.panels.ShellFeatureSets",
             lpparam.classLoader,
             "hasFeature",
             String::class.java,
-            XC_MethodReplacement.returnConstant(true)
+            object : XC_MethodHook() {
+                override fun afterHookedMethod(param: MethodHookParam) {
+                    if (param.args[0] == "controlBar-v1") {
+                        // What VrShell really sent, once per panel, to check this on a headset.
+                        if (XposedHelpers.getAdditionalInstanceField(param.thisObject, "qeLogged") == null) {
+                            XposedHelpers.setAdditionalInstanceField(param.thisObject, "qeLogged", true)
+                            XposedBridge.log("QuestEnhancer/Shell: VrShell features ${XposedHelpers.getObjectField(param.thisObject, "mShellFeatureSets")}, control bar: ${param.result}")
+                        }
+                        return
+                    }
+                    param.result = true
+                }
+            }
         )
 
         // remove local account restrictions
@@ -587,7 +612,7 @@ class MainHook : IXposedHookLoadPackage {
             XC_MethodReplacement.returnConstant(preferences.getBoolean("enable_dock_debug_bar", false))
         )
 
-        // The debug bar slides out to the left of the profile button, but Meta widens the dock's
+        // The debug bar slides out to the left of the status area, but Meta widens the dock's
         // window for it by only 140 (IA dock) or 192, and the bar's contents stay centred, so half
         // of that lands on each side and the debug bar is cut off on the left. Widen it again by
         // the same amount when the debug bar is on.
@@ -600,6 +625,33 @@ class MainHook : IXposedHookLoadPackage {
                     override fun afterHookedMethod(param: MethodHookParam) {
                         val ia = XposedHelpers.callMethod(param.thisObject, "isAuiIAUpdateEnabled") as Boolean
                         param.result = (param.result as Int) + if (ia) 140 else 192
+                    }
+                })
+        }
+
+        // With the newer dock layout (oculus_sysux_aui_ia_update, which Accountless fixes
+        // forces on), Meta opens the debug bar from a hover listener on the profile button's
+        // hit target; with the older layout it sits on the whole status area. Since the newer
+        // layout, the profile opens on stray trigger releases while the debug bar is on.
+        // Put the listener back where the older layout had it, and leave the profile button
+        // alone.
+        if (preferences.getBoolean("enable_dock_debug_bar", false)) safely("debug bar hover") {
+            XposedHelpers.findAndHookMethod(
+                "com.oculus.panelapp.anytimeui.bar.BarView",
+                lpparam.classLoader,
+                "initializeDebugBar",
+                object : XC_MethodHook() {
+                    override fun afterHookedMethod(param: MethodHookParam) {
+                        val panelApp = XposedHelpers.getObjectField(param.thisObject, "mPanelApp") ?: return
+                        val status = XposedHelpers.getObjectField(param.thisObject, "mStatusView") as? View ?: return
+                        if (!(XposedHelpers.callMethod(panelApp, "isAuiIAUpdateEnabled") as Boolean)) return
+                        val delegator = XposedHelpers.callMethod(status, "getSystemStatusBindingDelegator")
+                        val profile = XposedHelpers.callMethod(delegator, "getProfileButtonHitTarget") as View
+                        val listener = XposedHelpers.callMethod(profile, "getOnHoverListener") as? View.OnHoverListener
+                            ?: return
+                        profile.setOnHoverListener(null)
+                        status.setOnHoverListener(listener)
+                        XposedBridge.log("QuestEnhancer/Dock: debug bar opens from the status area, not the profile button")
                     }
                 })
         }

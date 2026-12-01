@@ -71,6 +71,7 @@ object DockLibraryHooks {
         hook("default pins") { hookDefaultPins(cl) }
         hook("last pin removed") { hookLastPinRemoved(cl) }
         hook("docks in sync") { hookDocksInSync(cl) }
+        hook("dock width") { hookDockWidth(cl) }
         hook("accountless library") { hookAccountlessLibrary(cl) }
     }
 
@@ -121,7 +122,11 @@ object DockLibraryHooks {
             java.util.List::class.java, String::class.java, Int::class.javaPrimitiveType,
             object : XC_MethodHook() {
                 override fun beforeHookedMethod(param: MethodHookParam) {
-                    if (param.args[1] == PINNED_PREF_KEY) param.args[2] = maxPinned
+                    if (param.args[1] != PINNED_PREF_KEY) return
+                    param.args[2] = maxPinned
+                    // Diagnostic: who saves pins, and how many.
+                    XposedBridge.log("$TAG: saving ${(param.args[0] as List<*>).size} pins (cap $maxPinned, " +
+                        "${liveDocks.size} docks, dock ${System.identityHashCode(param.thisObject)})")
                 }
             })
 
@@ -221,6 +226,31 @@ object DockLibraryHooks {
                     XposedHelpers.callStaticMethod(appStateUtil, "onPinnedAppStateShouldChange",
                         param.args[0], false)
                     param.result = null
+                }
+            })
+    }
+
+    // --- 2d. a dock wide enough for the pins ----------------------------------------
+    // Meta sizes the dock's window for its 5 pins (AnytimeUIAndroidPanelApp.getBarViewWidth:
+    // 799, or 672 for the older layout). With more pins the centred dock runs past both
+    // edges of its window. Widen it by one app tile per pin over 5 the cap allows. The window
+    // is sized once when SystemUX starts, and a cap change restarts SystemUX.
+    private fun hookDockWidth(cl: ClassLoader) {
+        if (maxPinned <= STOCK_PINNED) return
+        XposedHelpers.findAndHookMethod(
+            "com.oculus.panelapp.anytimeui.AnytimeUIAndroidPanelApp", cl, "getBarViewWidth",
+            object : XC_MethodHook() {
+                override fun afterHookedMethod(param: MethodHookParam) {
+                    val ia = XposedHelpers.callMethod(param.thisObject, "isAuiIAUpdateEnabled") as Boolean
+                    val context = XposedHelpers.callMethod(param.thisObject, "getContext") as Context
+                    val res = context.resources
+                    // The dock tile's own width (anytime_bar_app_tile_layout_width[_ia]: 50 or 58 dp)
+                    val id = res.getIdentifier(
+                        if (ia) "anytime_bar_app_tile_layout_width_ia" else "anytime_bar_app_tile_layout_width",
+                        "dimen", context.packageName)
+                    val tile = if (id != 0) (res.getDimension(id) / res.displayMetrics.density).toInt()
+                               else if (ia) 50 else 58
+                    param.result = (param.result as Int) + (maxPinned - STOCK_PINNED) * tile
                 }
             })
     }
