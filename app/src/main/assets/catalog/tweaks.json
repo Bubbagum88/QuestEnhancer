@@ -872,7 +872,7 @@
       "id": "library-tiles",
       "name": "Library tiles",
       "area": "Library",
-      "summary": "Choose which of Meta's built-in tiles (Settings, Files, Dogfood, Events...) the Library shows, show your sideloaded apps in the All list too, and make the dock's Library button open Quest Shell. Hooks in SystemUX, set with system properties.",
+      "summary": "Choose which of Meta's built-in tiles (Settings, Files, Dogfood, Events...) the Library shows, show your sideloaded apps in the All list too, and make the dock's Library button open Betta (formerly Quest Shell). Hooks in SystemUX, set with system properties.",
       "author": "Bubbagum88",
       "url": "https://github.com/Bubbagum88/QuestEnhancer/blob/main/app/src/main/java/org/codeberg/anonymous950/questenhancer/LibraryTileHooks.kt",
       "licence": "GPL-3.0",
@@ -897,11 +897,11 @@
         },
         {
           "type": "switch",
-          "label": "Opens Quest Shell",
+          "label": "Opens Betta",
           "state": "^dock_library=1$",
           "on": "setprop persist.qe.dock_library_questshell 1",
           "off": "setprop persist.qe.dock_library_questshell 0",
-          "hint": "If Quest Shell is installed. Shows after the dock rebuilds (a SystemUX restart always does)"
+          "hint": "If Betta (or the older Quest Shell) is installed. Shows after the dock rebuilds (a SystemUX restart always does)"
         },
         {
           "type": "header",
