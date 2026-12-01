@@ -13,7 +13,8 @@ import de.robv.android.xposed.XposedHelpers
  *
  * 1. Up to [maxPinned] pinned apps on the dock (5 to 10, the Manager's "Dock pins"
  *    slider) instead of Meta's hard-coded 5.
- * 2. No default apps (Messenger, Share) put on an empty dock.
+ * 2. No default apps (Messenger, Share) put on an empty dock, and removing the last
+ *    pinned app no longer crashes SystemUX.
  * 3. Library without a Meta account: when Meta's app service (OCMS) knows no apps,
  *    the locally installed apps are listed instead, with their own icons. With an
  *    account nothing changes (sideloads stay in Unknown Sources, where MainHook
@@ -64,6 +65,7 @@ object DockLibraryHooks {
         maxPinned = pins.coerceIn(STOCK_PINNED, MOST_PINNED)
         hook("pin cap") { hookPinCap(cl) }
         hook("default pins") { hookDefaultPins(cl) }
+        hook("last pin removed") { hookLastPinRemoved(cl) }
         hook("accountless library") { hookAccountlessLibrary(cl) }
     }
 
@@ -156,6 +158,34 @@ object DockLibraryHooks {
             DYNAMIC_APPS_VM, cl, "getDefaultPinnedApps",
             object : XC_MethodReplacement() {
                 override fun replaceHookedMethod(param: MethodHookParam): Any = LinkedHashMap<Any?, Any?>()
+            })
+    }
+
+    // --- 2b. the last pin removed ----------------------------------------------------
+    // removePinnedApp saves the remaining pins as kotlin's toList(pinnedApps.keys) cast to
+    // a MutableList. With no pins left toList returns kotlin's EmptyList, which is not a
+    // MutableList, and the cast throws ClassCastException: SystemUX crashes. Stock never
+    // gets there (Explore and Store are always pinned); we take those away
+    // (getPermanentPinnedApps in MainHook). Everything else removePinnedApp does has run
+    // before the cast, so only the save and its last line are left: do those here.
+    private fun hookLastPinRemoved(cl: ClassLoader) {
+        XposedHelpers.findAndHookMethod(DYNAMIC_APPS_VM, cl, "removePinnedApp", String::class.java,
+            object : XC_MethodHook() {
+                override fun afterHookedMethod(param: MethodHookParam) {
+                    if (param.throwable !is ClassCastException) return
+                    val pinned = XposedHelpers.callMethod(param.thisObject, "getPinnedApps") as Map<*, *>
+                    if (pinned.isNotEmpty()) return
+                    // The pin is already off the dock: no crash, even if the save below fails.
+                    param.result = null
+                    try {
+                        XposedHelpers.callMethod(param.thisObject, "writeAppListPrefValue",
+                            ArrayList<String>(), PINNED_PREF_KEY, maxPinned)
+                        XposedHelpers.setObjectField(param.thisObject, "evictedAppItem", null)
+                        XposedBridge.log("$TAG: last pin removed (${param.args[0]}), saved an empty dock")
+                    } catch (t: Throwable) {
+                        XposedBridge.log("$TAG: last pin removed (${param.args[0]}), but not saved: $t")
+                    }
+                }
             })
     }
 
