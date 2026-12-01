@@ -128,6 +128,12 @@ Each fix has its own folder with:
 | --- | --- | --- |
 | [devoptions](apps/devoptions) | "Developer Options" icon in the app library | Opens the page on the headset (2026-11-05) |
 
+## Bugs and contributing
+
+Found a bug? Open an issue with the **Bug report** form and attach the logs from
+[`tools/qe-logs`](tools/qe-logs) (one command on Windows or Linux). How to write
+and test hooks, and why: [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Builds
 
 GitHub Actions builds the QuestEnhancer APK, the devoptions app, the cast
