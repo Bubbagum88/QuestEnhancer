@@ -1,0 +1,81 @@
+name: Bug report
+description: Something QuestEnhancer broke, or a feature that doesn't work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing. One report per bug, please. The logs are the most useful part:
+        take them right after the bug happens (logcat only keeps the last few minutes).
+
+        **Windows** (from the folder with adb.exe, script from this repository's `tools/qe-logs/`):
+        ```
+        cd C:\platform-tools
+        powershell -ExecutionPolicy Bypass -File C:\path\to\qe-logs.ps1
+        ```
+        **Linux / macOS:**
+        ```
+        cd path/to/QuestEnhancer
+        sh tools/qe-logs/qe-logs.sh
+        ```
+        It saves a zip with `state.txt` (build, Vector, root grant, switch values) and the logs.
+        Attach the zip below. Read it first if you like: it has no account or Wi-Fi details,
+        unless you used the whole-logcat option.
+  - type: input
+    id: build
+    attributes:
+      label: QuestEnhancer build
+      description: The APK name or the version shown in the Manager (for example 1.1.0 r193)
+    validations:
+      required: true
+  - type: input
+    id: headset
+    attributes:
+      label: Headset and firmware
+      description: For example Quest 1, v50. Say if it has no Meta account (accountless).
+    validations:
+      required: true
+  - type: dropdown
+    id: state
+    attributes:
+      label: Was QuestEnhancer on in Vector, with its scope ticked, when this happened?
+      options:
+        - "Yes"
+        - "No"
+        - "Not sure"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the dock
+        2. Drag the last app off
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead
+    validations:
+      required: true
+  - type: textarea
+    id: without
+    attributes:
+      label: Does it happen with QuestEnhancer turned off?
+      description: In Vector > Modules, turn QuestEnhancer off, restart the headset, try again, then turn it back on. "Didn't try" is fine.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Drag the qe-logs zip here.
+    validations:
+      required: true
