@@ -581,7 +581,7 @@ class MainHook : IXposedHookLoadPackage {
             "com.oculus.panelapp.anytimeui.AnytimeUIAndroidPanelApp",
             lpparam.classLoader,
             "isDebugBarEnabled",
-            XC_MethodReplacement.returnConstant(preferences.getBoolean("enable_dock_debug_bar", true))
+            XC_MethodReplacement.returnConstant(preferences.getBoolean("enable_dock_debug_bar", false))
         )
         }
     }

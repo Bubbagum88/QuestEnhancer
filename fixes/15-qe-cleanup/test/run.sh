@@ -46,6 +46,11 @@ setup() {
 # Run from the fake module's own folder, as Magisk does (it removes itself via $0).
 run() { cp "$SVC" "$A/modules/qe_cleanup/service.sh"; sh "$A/modules/qe_cleanup/service.sh" >/dev/null 2>&1; sleep 1; }
 
+echo "== the bundled module"
+# Magisk deletes any module with a remove file at the next boot, so one in the
+# source would make the cleanup module vanish at every reboot.
+check "no remove flag in the bundled module" '[ ! -e "$HERE/../module/remove" ]'
+
 echo "== app still installed: nothing changes"
 setup; APP_PRESENT=1 run
 check "no module flagged" '[ -z "$(find "$A/modules" -name remove)" ]'
