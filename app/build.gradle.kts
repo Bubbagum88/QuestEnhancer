@@ -63,6 +63,29 @@ abstract class BundleModules : DefaultTask() {
     }
 }
 
+/** Puts the repo's CREDITS.md in the APK's assets for the Manager's Credits page. */
+abstract class BundleCredits : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val credits: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun run() {
+        val out = outputDir.get().asFile
+        out.deleteRecursively()
+        out.mkdirs()
+        credits.get().asFile.copyTo(out.resolve("CREDITS.md"))
+    }
+}
+
+val bundleCredits = tasks.register<BundleCredits>("bundleCredits") {
+    credits.set(rootProject.file("CREDITS.md"))
+    outputDir.set(layout.buildDirectory.dir("generated/qe-credits"))
+}
+
 val bundleModules = tasks.register<BundleModules>("bundleModules") {
     modules.from(bundledFixes.map { rootProject.file("fixes/$it/module") })
     outputDir.set(layout.buildDirectory.dir("generated/qe-modules"))
@@ -129,6 +152,7 @@ android {
 androidComponents {
     onVariants { variant ->
         variant.sources.assets?.addGeneratedSourceDirectory(bundleModules, BundleModules::outputDir)
+        variant.sources.assets?.addGeneratedSourceDirectory(bundleCredits, BundleCredits::outputDir)
     }
 }
 

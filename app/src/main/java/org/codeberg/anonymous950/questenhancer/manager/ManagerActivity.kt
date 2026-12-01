@@ -3,9 +3,11 @@ package org.codeberg.anonymous950.questenhancer.manager
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -20,6 +22,7 @@ import android.widget.Toast
 import androidx.core.content.edit
 import androidx.core.graphics.toColorInt
 import androidx.core.view.isGone
+import org.codeberg.anonymous950.questenhancer.BuildConfig
 
 /**
  * Quest 1 Manager, laid out like Quest Settings: areas on the left, rows on the right.
@@ -107,10 +110,10 @@ class ManagerActivity : Activity() {
         nav.addView(label("Quest Enhancer", 20f, Color.WHITE, bold = true).apply {
             setPadding(dp(12), 0, dp(12), dp(2))
         })
-        nav.addView(label("by Anonymous950 · Quest 1 fork by Bubbagum88", 12f, dim).apply {
+        nav.addView(label("by Anonymous950 · fork by Bubbagum88", 12f, dim).apply {
             setPadding(dp(12), 0, dp(12), dp(16))
         })
-        for (a in tweaks.map { it.area }.distinct()) {
+        for (a in tweaks.map { it.area }.distinct() + listOf(ABOUT, CREDITS)) {
             nav.addView(label(a, 16f, Color.WHITE).apply {
                 setPadding(dp(16), dp(12), dp(16), dp(12))
                 background = rounded(if (a == area) selected else Color.TRANSPARENT)
@@ -127,6 +130,8 @@ class ManagerActivity : Activity() {
 
     private fun drawContent() {
         content.removeAllViews()
+        if (area == ABOUT) return drawAbout()
+        if (area == CREDITS) return drawCredits()
         content.addView(label(area, 24f, Color.WHITE, bold = true).apply { setPadding(0, 0, 0, dp(4)) })
         content.addView(label(
             if (loading) "Reading from the headset..." else "What is set on this headset now.",
@@ -139,6 +144,97 @@ class ManagerActivity : Activity() {
         for (t in tweaks.filter { it.area == area }) content.addView(row(t))
         if (area == "QuestEnhancer" && !loading && !RootShell.isRefused) content.addView(removeAllRow())
     }
+
+    private fun drawAbout() {
+        content.addView(label(ABOUT, 24f, Color.WHITE, bold = true).apply { setPadding(0, 0, 0, dp(4)) })
+        content.addView(label("QuestEnhancer ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})", 13f, dim)
+            .apply { setPadding(0, 0, 0, dp(16)) })
+        paragraph("QuestEnhancer unlocks hidden settings and removes restrictions in the Quest 1's " +
+            "system apps (v50), through Xposed hooks loaded by Vector. The Manager also installs " +
+            "and removes the community's Magisk modules.")
+        paragraph("QuestEnhancer was made by Anonymous950. This is a fork by Bubbagum88, with their " +
+            "blessing: it adds the Manager, more hooks and the Quest 1 fixes.")
+        paragraph("Free software under the GNU General Public License, version 3.")
+        link("This fork", "https://github.com/Bubbagum88/QuestEnhancer")
+        link("Anonymous950's original", "https://github.com/Anonymous941/QuestEnhancer")
+    }
+
+    /** CREDITS.md from the repo, read from the APK's assets. */
+    private fun drawCredits() {
+        val md = try {
+            assets.open("CREDITS.md").bufferedReader().use { it.readText() }
+        } catch (t: Throwable) {
+            content.addView(label(CREDITS, 24f, Color.WHITE, bold = true))
+            return paragraph("Couldn't read the credits ($t).")
+        }
+        var header: List<String>? = null
+        val prose = StringBuilder()
+        fun flush() {
+            if (prose.isNotBlank()) paragraph(prose.toString().trim())
+            prose.clear()
+        }
+        for (line in md.lines()) {
+            val t = line.trim()
+            when {
+                t.startsWith("#") -> {
+                    flush(); header = null
+                    val top = !t.startsWith("##")
+                    content.addView(label(plain(t.trimStart('#').trim()), if (top) 24f else 18f, Color.WHITE, bold = true)
+                        .apply { setPadding(0, if (top) 0 else dp(12), 0, dp(8)) })
+                }
+                t.startsWith("|") -> {
+                    flush()
+                    val cells = t.trim('|').split("|").map { plain(it.trim()) }
+                    when {
+                        cells.all { c -> c.isNotEmpty() && c.all { it == '-' || it == ':' } } -> {}
+                        header == null -> header = cells
+                        else -> creditRow(header!!, cells)
+                    }
+                }
+                t.isEmpty() -> { flush(); header = null }
+                else -> prose.append(t).append(' ')
+            }
+        }
+        flush()
+    }
+
+    private fun creditRow(header: List<String>, cells: List<String>) {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(10), dp(16), dp(10))
+            background = rounded(panel)
+        }
+        card.addView(label(cells.first(), 15f, Color.WHITE, bold = true))
+        for (i in 1 until cells.size) {
+            val name = header.getOrNull(i)
+            card.addView(label(if (name != null) "$name: ${cells[i]}" else cells[i], 13f, dim))
+        }
+        content.addView(card, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6) })
+    }
+
+    private fun paragraph(s: String) {
+        content.addView(label(s, 15f, Color.WHITE).apply { setPadding(0, 0, 0, dp(12)) })
+    }
+
+    private fun link(text: String, url: String) {
+        content.addView(label("$text: $url", 15f, Color.rgb(0x8A, 0xB4, 0xF8)).apply {
+            setPadding(0, dp(6), 0, dp(6))
+            setOnClickListener {
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                } catch (t: Throwable) {
+                    Toast.makeText(this@ManagerActivity, "No browser to open $url", Toast.LENGTH_LONG).show()
+                }
+            }
+        })
+    }
+
+    /** Markdown to plain text: links keep their text, no bold or code marks. */
+    private fun plain(s: String) = s
+        .replace(Regex("""\[([^\]]*)]\([^)]*\)"""), "$1")
+        .replace("**", "")
+        .replace("`", "")
 
     private fun row(t: Tweak): View {
         val r = states[t.id]
@@ -858,6 +954,10 @@ class ManagerActivity : Activity() {
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 }
+
+/** Pages of the Manager's own, after the catalog's. */
+private const val ABOUT = "About"
+private const val CREDITS = "Credits"
 
 /** Modules this Manager installed, one id a line; read by the cleanup module. */
 private const val QE_DIR = "/data/adb/questenhancer"
