@@ -421,12 +421,16 @@ class MainHook : IXposedHookLoadPackage {
             "getPermanentPinnedApps",
             XC_MethodReplacement.returnConstant(LinkedHashMap<Any?, Any?>())
         )
-        XposedHelpers.findAndHookMethod(
-            "com.oculus.vrshell.util.AppStateUtil",
-            lpparam.classLoader,
-            "getPermanentUnremovableApps",
-            XC_MethodReplacement.returnConstant(HashSet<String?>())
-        )
+        // Explore and Store are also in AppStateUtil's own sets, which Meta's code reads
+        // directly (not through the getter): drag-to-remove on the dock checks
+        // getUnremovableApps(), a copy made from them at class load. Empty the sets
+        // themselves, so a pinned Explore or Store can be dragged off like any other app.
+        val appStateUtil = XposedHelpers.findClass("com.oculus.vrshell.util.AppStateUtil", lpparam.classLoader)
+        for (field in listOf("permanentUnremovableApps", "unremovableApps")) {
+            @Suppress("UNCHECKED_CAST")
+            (XposedHelpers.getStaticObjectField(appStateUtil, field) as MutableSet<String>)
+                .removeAll(setOf("com.oculus.store", "com.oculus.explore"))
+        }
 
         XposedHelpers.findAndHookMethod(
             "com.oculus.deviceconfigclient.DeviceConfigClientUtil",
