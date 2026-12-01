@@ -511,13 +511,28 @@ class MainHook : IXposedHookLoadPackage {
                 }
             })
 
-        // enable all shell features
+        // enable all shell features, except controlBar-v1: it says whether VrShell draws a
+        // control bar under this panel, which rounds the panel's bottom corners. Panels with
+        // it round only their top corners (QuickSettingsPanelApp, DestinationUiPanelApp);
+        // forced on inside VR apps, where VrShell draws none, their bottom corners were square.
         XposedHelpers.findAndHookMethod(
             "com.oculus.vrshell.panels.ShellFeatureSets",
             lpparam.classLoader,
             "hasFeature",
             String::class.java,
-            XC_MethodReplacement.returnConstant(true)
+            object : XC_MethodHook() {
+                override fun afterHookedMethod(param: MethodHookParam) {
+                    if (param.args[0] == "controlBar-v1") {
+                        // What VrShell really sent, once per panel, to check this on a headset.
+                        if (XposedHelpers.getAdditionalInstanceField(param.thisObject, "qeLogged") == null) {
+                            XposedHelpers.setAdditionalInstanceField(param.thisObject, "qeLogged", true)
+                            XposedBridge.log("QuestEnhancer/Shell: VrShell features ${XposedHelpers.getObjectField(param.thisObject, "mShellFeatureSets")}, control bar: ${param.result}")
+                        }
+                        return
+                    }
+                    param.result = true
+                }
+            }
         )
 
         // remove local account restrictions
