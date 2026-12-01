@@ -37,9 +37,13 @@ object DockLibraryHooks {
     private const val APP = "com.oculus.library.model.App"
     private const val APP_EDITOR = "com.oculus.library.model.App\$Editor"
 
-    // The dock's view model, for the pinned count AppStateUtil reports.
-    @Volatile
-    private var dockViewModel: Any? = null
+    // The docks' view models that are alive, oldest first. SystemUX runs one dock per
+    // AnytimeUI panel: the home one, and an overlay one inside VR apps (with
+    // dynamicDockInOverlay-v1, which MainHook's hasFeature turns on, it shows the pins too).
+    private val liveDocks = java.util.Collections.synchronizedList(ArrayList<Any>())
+
+    // A live dock, for the pinned count AppStateUtil reports. All docks hold the same pins.
+    private val dockViewModel: Any? get() = synchronized(liveDocks) { liveDocks.lastOrNull() }
 
     // Set while our own code (or Meta's unknown-sources scan) needs OCMS's real list.
     private val rawOcms = ThreadLocal<Boolean>()
@@ -66,6 +70,7 @@ object DockLibraryHooks {
         hook("pin cap") { hookPinCap(cl) }
         hook("default pins") { hookDefaultPins(cl) }
         hook("last pin removed") { hookLastPinRemoved(cl) }
+        hook("docks in sync") { hookDocksInSync(cl) }
         hook("accountless library") { hookAccountlessLibrary(cl) }
     }
 
@@ -89,7 +94,7 @@ object DockLibraryHooks {
         val vmClass = XposedHelpers.findClass(DYNAMIC_APPS_VM, cl)
         XposedBridge.hookAllConstructors(vmClass, object : XC_MethodHook() {
             override fun afterHookedMethod(param: MethodHookParam) {
-                dockViewModel = param.thisObject
+                liveDocks.add(param.thisObject)
             }
         })
 
@@ -185,6 +190,37 @@ object DockLibraryHooks {
                     } catch (t: Throwable) {
                         XposedBridge.log("$TAG: last pin removed (${param.args[0]}), but not saved: $t")
                     }
+                }
+            })
+    }
+
+    // --- 2c. more than one dock -------------------------------------------------------
+    // Meta's pin bookkeeping assumes one dock, but a VR app gets a second (overlay) one.
+    // a) The Library learns the pins from AppStateUtil's one "broadcaster" slot, which the
+    //    newest dock takes and ANY dock's destroy() empties: after the overlay dock goes, a
+    //    Library opened at home hears of no pins and offers "Pin" for pinned apps.
+    //    Hand the slot to a dock still alive instead.
+    // b) Dragging an app off a dock removes it from that dock only; the other keeps it,
+    //    reports it as pinned (the Library offers "Unpin" for an unpinned app) and saves
+    //    it back. Send the removal to every dock, as the Library's Unpin already does.
+    private fun hookDocksInSync(cl: ClassLoader) {
+        val appStateUtil = XposedHelpers.findClass("com.oculus.vrshell.util.AppStateUtil", cl)
+        XposedHelpers.findAndHookMethod(DYNAMIC_APPS_VM, cl, "destroy", object : XC_MethodHook() {
+            override fun afterHookedMethod(param: MethodHookParam) {
+                liveDocks.remove(param.thisObject)
+                val next = dockViewModel ?: return
+                XposedHelpers.callMethod(next, "initializeAppStateBroadcaster")
+                XposedBridge.log("$TAG: a dock closed, ${liveDocks.size} left; pin state now from the one still open")
+            }
+        })
+        XposedHelpers.findAndHookMethod(DYNAMIC_APPS_VM, cl, "removeAppFromBar", String::class.java,
+            object : XC_MethodHook() {
+                override fun beforeHookedMethod(param: MethodHookParam) {
+                    val pinned = XposedHelpers.callMethod(param.thisObject, "getPinnedApps") as Map<*, *>
+                    if (!pinned.containsKey(param.args[0])) return // a recent app: stock path
+                    XposedHelpers.callStaticMethod(appStateUtil, "onPinnedAppStateShouldChange",
+                        param.args[0], false)
+                    param.result = null
                 }
             })
     }
