@@ -59,6 +59,15 @@ class MainHook : IXposedHookLoadPackage {
             }
             return
         }
+        // VrShell: panel launch logging for Betta's dock work (off unless its property is set)
+        if (lpparam.packageName == "com.oculus.vrshell") {
+            try {
+                VrShellPanelLog.install(lpparam.classLoader)
+            } catch (t: Throwable) {
+                XposedBridge.log("QuestEnhancer/VrShellPanels: hook not installed: $t")
+            }
+            return
+        }
         if (!TARGET_PACKAGES.contains(lpparam.packageName)) {
             return
         }
