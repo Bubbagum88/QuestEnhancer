@@ -602,6 +602,33 @@ class MainHook : IXposedHookLoadPackage {
             "isDebugBarEnabled",
             XC_MethodReplacement.returnConstant(preferences.getBoolean("enable_dock_debug_bar", false))
         )
+
+        // With the newer dock layout (oculus_sysux_aui_ia_update, which Accountless fixes
+        // forces on), Meta opens the debug bar from a hover listener on the profile button's
+        // hit target; with the older layout it sits on the whole status area. Since the newer
+        // layout, the profile opens on stray trigger releases while the debug bar is on.
+        // Put the listener back where the older layout had it, and leave the profile button
+        // alone.
+        if (preferences.getBoolean("enable_dock_debug_bar", false)) safely("debug bar hover") {
+            XposedHelpers.findAndHookMethod(
+                "com.oculus.panelapp.anytimeui.bar.BarView",
+                lpparam.classLoader,
+                "initializeDebugBar",
+                object : XC_MethodHook() {
+                    override fun afterHookedMethod(param: MethodHookParam) {
+                        val panelApp = XposedHelpers.getObjectField(param.thisObject, "mPanelApp") ?: return
+                        val status = XposedHelpers.getObjectField(param.thisObject, "mStatusView") as? View ?: return
+                        if (!(XposedHelpers.callMethod(panelApp, "isAuiIAUpdateEnabled") as Boolean)) return
+                        val delegator = XposedHelpers.callMethod(status, "getSystemStatusBindingDelegator")
+                        val profile = XposedHelpers.callMethod(delegator, "getProfileButtonHitTarget") as View
+                        val listener = XposedHelpers.callMethod(profile, "getOnHoverListener") as? View.OnHoverListener
+                            ?: return
+                        profile.setOnHoverListener(null)
+                        status.setOnHoverListener(listener)
+                        XposedBridge.log("QuestEnhancer/Dock: debug bar opens from the status area, not the profile button")
+                    }
+                })
+        }
         }
     }
 
