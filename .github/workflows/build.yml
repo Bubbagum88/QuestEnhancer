@@ -87,6 +87,8 @@ jobs:
           gradle-version: 8.9
       - name: Test the cleanup module (fake headset)
         run: sh fixes/15-qe-cleanup/test/run.sh
+      - name: Hook defaults match the Manager's
+        run: python3 tools/check_defaults.py
       - name: Build Developer Options app
         working-directory: apps/devoptions
         run: gradle --no-daemon :app:assembleDebug

@@ -19,7 +19,8 @@ Library without a Meta account. These rules come from fixing those bugs.
    [`app/src/main/assets/catalog/tweaks.json`](app/src/main/assets/catalog/tweaks.json),
    which is what the Manager shows. They must be the same, or the Manager shows
    one thing while the hook does another (the dock debug bar was on in the hook
-   but off in the Manager). A switch that hasn't been saved yet reads the
+   but off in the Manager). CI checks this with
+   `python3 tools/check_defaults.py`. A switch that hasn't been saved yet reads the
    default, so "never set" is a real case to test. Anything risky or new
    defaults to off.
 3. **Hooks fail safe.** Install each hook in its own `try`, so a class or
