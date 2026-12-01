@@ -1280,8 +1280,9 @@
         {
           "type": "switch",
           "label": "Show debug bar in the dock",
+          "hint": "Meta's internal debug bar, which slides out when you point at your profile picture. Off by default. Takes effect after Restart SystemUX.",
           "preference": "enable_dock_debug_bar",
-          "preferenceDefault": true
+          "preferenceDefault": false
         },
         {
           "type": "header",
