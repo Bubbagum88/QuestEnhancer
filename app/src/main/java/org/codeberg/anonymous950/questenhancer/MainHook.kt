@@ -110,19 +110,24 @@ class MainHook : IXposedHookLoadPackage {
             )
         })
 
-        // things only "trusted users" can do
+        // things only "trusted users" can do (own group: a missing method on another
+        // SystemUX build must not cost the device config overrides installed below)
+        safely("trusted-user settings (date and time)") {
         XposedHelpers.findAndHookMethod(
             "com.oculus.panelapp.quicksettings.QuickSettingsViewModel",
             lpparam.classLoader,
             "getCanChangeDateTime",
             XC_MethodReplacement.returnConstant(true)
         )
+        }
+        safely("trusted-user settings (internal)") {
         XposedHelpers.findAndHookMethod(
             "com.oculus.panelapp.settings.ui.AndroidSettingsViewModel",
             lpparam.classLoader,
             "isInternal",
             XC_MethodReplacement.returnConstant(true)
         )
+        }
 
         fun deviceConfigMethodHook(
             type: KClass<out DeviceConfigValue>,
@@ -172,18 +177,26 @@ class MainHook : IXposedHookLoadPackage {
                 methodHook
             )
         }
+        safely("device config boolean overrides") {
         deviceConfigMethodHook(
             DeviceConfigValue.Boolean::class, "getBoolean", "getDeviceBoolean", "getBooleanDefault"
         )
+        }
+        safely("device config double overrides") {
         deviceConfigMethodHook(
             DeviceConfigValue.Double::class, "getDouble", "getDeviceDouble", "getDoubleDefault"
         )
+        }
+        safely("device config long overrides") {
         deviceConfigMethodHook(
             DeviceConfigValue.Long::class, "getLong", "getDeviceLong", "getLongDefault"
         )
+        }
+        safely("device config string overrides") {
         deviceConfigMethodHook(
             DeviceConfigValue.String::class, "getString", "getDeviceString", "getStringDefault"
         )
+        }
         }
 
         safely("dock and library") {
@@ -204,7 +217,7 @@ class MainHook : IXposedHookLoadPackage {
         HookStats.install(lpparam.classLoader, "systemux", SYSTEMUX_STATS)
         }
 
-        safely("library and shell tweaks") {
+        safely("Unknown Sources menu (pin, lock, uninstall)") {
         val appStateUtil =
             XposedHelpers.findClass("com.oculus.vrshell.util.AppStateUtil", lpparam.classLoader)
         val appUtils = XposedHelpers.findClass(
@@ -371,6 +384,9 @@ class MainHook : IXposedHookLoadPackage {
                 }
             })
 
+        }
+
+        safely("unknown apps stay pinned") {
         // always allow unknown apps to stay pinned
         XposedHelpers.findAndHookMethod(
             "com.oculus.panelapp.anytimeui.bar.apps.DynamicAppsViewModel",
@@ -385,6 +401,9 @@ class MainHook : IXposedHookLoadPackage {
                 }
             })
 
+        }
+
+        safely("Explore and Store as fake apps") {
         // make them fake apps so they don't have all the context menu options that can't be chosen (such as see details and permissions)
         XposedHelpers.findAndHookMethod(
             $$"com.oculus.vrshell.util.FakeAppUtil$Companion",
@@ -402,6 +421,9 @@ class MainHook : IXposedHookLoadPackage {
                 }
             })
 
+        }
+
+        safely("Explore and Store context menu") {
         // TODO: why is this even necessary?
         // for some reason, I need this patch for explore and store to even have a context menu
         // but this should happen anyway with the other code
@@ -424,6 +446,9 @@ class MainHook : IXposedHookLoadPackage {
                 }
             })
 
+        }
+
+        safely("no permanent dock pins") {
         // remove all pinned apps
         XposedHelpers.findAndHookMethod(
             "com.oculus.panelapp.anytimeui.bar.apps.DynamicAppsViewModel",
@@ -431,6 +456,11 @@ class MainHook : IXposedHookLoadPackage {
             "getPermanentPinnedApps",
             XC_MethodReplacement.returnConstant(LinkedHashMap<Any?, Any?>())
         )
+        }
+
+        safely("Explore and Store removable from the dock") {
+        val appStateUtil =
+            XposedHelpers.findClass("com.oculus.vrshell.util.AppStateUtil", lpparam.classLoader)
         // Explore and Store are also in AppStateUtil's own sets, which Meta's code reads
         // directly (not through the getter): drag-to-remove on the dock checks
         // getUnremovableApps(), a copy made from them at class load. Empty the sets
@@ -441,6 +471,9 @@ class MainHook : IXposedHookLoadPackage {
                 .removeAll(setOf("com.oculus.store", "com.oculus.explore"))
         }
 
+        }
+
+        safely("device config cache updates switch") {
         XposedHelpers.findAndHookMethod(
             "com.oculus.deviceconfigclient.DeviceConfigClientUtil",
             lpparam.classLoader,
@@ -453,6 +486,9 @@ class MainHook : IXposedHookLoadPackage {
             )
         )
 
+        }
+
+        safely("Guardian off without confirmation") {
         // remove the confirmation dialog when disabling the guardian because it's unnecessary
         XposedHelpers.findAndHookMethod(
             "com.oculus.panelapp.settings.sections.SettingsSystemDeveloperSection",
@@ -475,6 +511,9 @@ class MainHook : IXposedHookLoadPackage {
                 }
             })
 
+        }
+
+        safely("hidden Guardian settings") {
         val GUARDIAN_CONFIG_SHOW_DEBUG_UI_TOGGLE = 0x1d
 
         // enable secret guardian settings
@@ -492,6 +531,9 @@ class MainHook : IXposedHookLoadPackage {
                 }
             })
 
+        }
+
+        safely("no Unknown Sources warning") {
         // hide the unknown sources warning
         val itemTypeClass = XposedHelpers.findClass(
             $$"com.oculus.panelapp.library.models.LibraryItem$ItemType", lpparam.classLoader
@@ -521,6 +563,9 @@ class MainHook : IXposedHookLoadPackage {
                 }
             })
 
+        }
+
+        safely("all shell features") {
         // enable all shell features, except controlBar-v1: it says whether VrShell draws a
         // control bar under this panel, which rounds the panel's bottom corners. Panels with
         // it round only their top corners (QuickSettingsPanelApp, DestinationUiPanelApp);
@@ -545,6 +590,9 @@ class MainHook : IXposedHookLoadPackage {
             }
         )
 
+        }
+
+        safely("dock apps without login") {
         // remove local account restrictions
         XposedHelpers.findAndHookMethod(
             "com.oculus.panelapp.anytimeui.bar.apps.BarAppItem",
@@ -552,6 +600,9 @@ class MainHook : IXposedHookLoadPackage {
             "getAppRequiresLogin",
             XC_MethodReplacement.returnConstant(false)
         )
+        }
+
+        safely("SystemUX configuration flags") {
         XposedHelpers.findAndHookConstructor(
             "com.oculus.common.systemuxconfig.SystemUXConfiguration",
             lpparam.classLoader,
@@ -588,6 +639,9 @@ class MainHook : IXposedHookLoadPackage {
                 }
             })
 
+        }
+
+        safely("battery icon range") {
         // prevents a crash when battery level is higher than 100% or lower than 0%, this cannot happen normally but I'm fixing it anyway
         XposedHelpers.findAndHookMethod(
             "com.oculus.common.status.StatusViewModel",
@@ -605,6 +659,9 @@ class MainHook : IXposedHookLoadPackage {
                 }
             })
 
+        }
+
+        safely("dock debug bar switch") {
         XposedHelpers.findAndHookMethod(
             "com.oculus.panelapp.anytimeui.AnytimeUIAndroidPanelApp",
             lpparam.classLoader,
@@ -641,11 +698,14 @@ class MainHook : IXposedHookLoadPackage {
         }
     }
 
+    /** Installs one hook (or one group that only works whole) so that a failure loses only
+     *  that hook, keeps Meta's own behaviour there, and says so in one line. */
     private fun safely(label: String, block: () -> Unit) {
         try {
             block()
+            XposedBridge.log("QuestEnhancer: $label: installed")
         } catch (t: Throwable) {
-            XposedBridge.log("QuestEnhancer: $label not fully installed: $t")
+            XposedBridge.log("QuestEnhancer: $label: NOT installed: $t")
         }
     }
 
