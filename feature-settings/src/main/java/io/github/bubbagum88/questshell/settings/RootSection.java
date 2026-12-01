@@ -28,6 +28,9 @@ abstract class RootSection implements SettingsSection {
     /** The command that prints {@code key=value} status lines. */
     abstract String statusCommand();
 
+    /** Turns the status command's output into keys and values. */
+    Map<String, String> parse(String output) { return Root.keyValues(output); }
+
     /** Adds the controls for this status to {@code box}. */
     abstract void fill(Context context, LinearLayout box, Map<String, String> status);
 
@@ -74,7 +77,7 @@ abstract class RootSection implements SettingsSection {
                 problem = missingToolText();
             } else {
                 Root.Result result = Root.run(statusCommand(), 30);
-                if (result.ok()) status = Root.keyValues(result.output);
+                if (result.ok()) status = parse(result.output);
                 else problem = "Couldn't read the status (exit " + result.code + "):\n" + result.output.trim();
             }
             String shownProblem = problem;

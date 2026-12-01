@@ -28,7 +28,8 @@ public final class SettingsFeature implements ShellFeature {
             new LedSection(),
             new BacklightSection(),
             new PairingSection(),
-            new AdbSection());
+            new AdbSection(),
+            new TelemetrySection());
 
     @Override public String title() { return "Settings"; }
 

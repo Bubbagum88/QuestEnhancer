@@ -79,6 +79,11 @@ the two branches are kept separate and are not merged into each other.
     - *Wireless adb*: adb over Wi-Fi on port 5555 from the next restart
       (`persist.adb.tcp.port`; a system setting, so it stays if Quest
       Shell is uninstalled).
+    - *Telemetry*: Meta's own telemetry switches (the managed-device
+      telemetry switch, Share additional data, Browser analytics, Crash
+      reports), read and set in Meta's preferences store with
+      `oculuspreferences`. Meta's settings, so they stay if Quest Shell is
+      uninstalled.
 - **Meta's Library** button (stock Quest firmware only) opens Meta's own
   Library. QuestEnhancer can make the dock's Library button open Quest
   Shell instead (Manager > Library tiles); this button keeps Meta's one
