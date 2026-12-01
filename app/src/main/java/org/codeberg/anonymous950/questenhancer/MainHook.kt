@@ -58,7 +58,8 @@ class MainHook : IXposedHookLoadPackage {
             }
             return
         }
-        // VrShell: panel launch logging for Betta's dock work (off unless its property is set)
+        // VrShell: panel launch logging for Betta's dock work (off unless its property is set),
+        // and the dogfood panel unlock (off unless its switch is on)
         if (lpparam.packageName == "com.oculus.vrshell") {
             try {
                 VrShellPanelLog.install(lpparam.classLoader)
@@ -70,6 +71,11 @@ class MainHook : IXposedHookLoadPackage {
                 VrShellDockTrust.install(lpparam.classLoader)
             } catch (t: Throwable) {
                 XposedBridge.log("QuestEnhancer/VrShellDockTrust: hook not installed: $t")
+            }
+            try {
+                VrShellDogfood.install(lpparam.classLoader)
+            } catch (t: Throwable) {
+                XposedBridge.log("QuestEnhancer/Dogfood: hook not installed: $t")
             }
             return
         }
