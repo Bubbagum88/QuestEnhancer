@@ -4,7 +4,6 @@ import android.content.Context
 import android.view.View
 import de.robv.android.xposed.IXposedHookLoadPackage
 import de.robv.android.xposed.XC_MethodHook
-import de.robv.android.xposed.XC_MethodReplacement
 import de.robv.android.xposed.XSharedPreferences
 import de.robv.android.xposed.XposedBridge
 import de.robv.android.xposed.XposedHelpers
@@ -117,7 +116,7 @@ class MainHook : IXposedHookLoadPackage {
             "com.oculus.panelapp.quicksettings.QuickSettingsViewModel",
             lpparam.classLoader,
             "getCanChangeDateTime",
-            XC_MethodReplacement.returnConstant(true)
+            HookLog.constant("trusted-user settings (date and time)", true)
         )
         }
         safely("trusted-user settings (internal)") {
@@ -125,7 +124,7 @@ class MainHook : IXposedHookLoadPackage {
             "com.oculus.panelapp.settings.ui.AndroidSettingsViewModel",
             lpparam.classLoader,
             "isInternal",
-            XC_MethodReplacement.returnConstant(true)
+            HookLog.constant("trusted-user settings (internal)", true)
         )
         }
 
@@ -144,6 +143,7 @@ class MainHook : IXposedHookLoadPackage {
                         XposedBridge.log("null key passed to device config")
                     } else {
                         deviceConfigOverride[key]?.let { override ->
+                            HookLog.fired("device config overrides")
                             val value = override.getType(type)
                             if (value == null) {
                                 XposedBridge.log(
@@ -246,6 +246,7 @@ class MainHook : IXposedHookLoadPackage {
             View::class.java,
             object : XC_MethodHook() {
                 override fun beforeHookedMethod(param: MethodHookParam) {
+                    HookLog.fired("Unknown Sources menu (pin, lock, uninstall)")
                     val dropdown = XposedHelpers.getObjectField(param.thisObject, "mDropdown")
                     XposedHelpers.setAdditionalInstanceField(
                         dropdown, "unknownSource", param.args[0]
@@ -256,6 +257,7 @@ class MainHook : IXposedHookLoadPackage {
                 }
 
                 override fun afterHookedMethod(param: MethodHookParam) {
+                    HookLog.fired("Unknown Sources menu (pin, lock, uninstall)")
                     val unknownSource = param.args[0]
                     val position = param.args[1] as Int
                     val dropdown = XposedHelpers.getObjectField(param.thisObject, "mDropdown")
@@ -344,6 +346,7 @@ class MainHook : IXposedHookLoadPackage {
             MutableList::class.java,
             object : XC_MethodHook() {
                 override fun beforeHookedMethod(param: MethodHookParam) {
+                    HookLog.fired("Unknown Sources menu (pin, lock, uninstall)")
                     val unknownSource = XposedHelpers.getAdditionalInstanceField(
                         param.thisObject, "unknownSource"
                     )
@@ -397,6 +400,7 @@ class MainHook : IXposedHookLoadPackage {
             Boolean::class.javaPrimitiveType,
             object : XC_MethodHook() {
                 override fun beforeHookedMethod(param: MethodHookParam) {
+                    HookLog.fired("unknown apps stay pinned")
                     param.args[2] = true
                 }
             })
@@ -412,6 +416,7 @@ class MainHook : IXposedHookLoadPackage {
             String::class.java,
             object : XC_MethodHook() {
                 override fun beforeHookedMethod(param: MethodHookParam) {
+                    HookLog.fired("Explore and Store as fake apps")
                     val packageName = param.args[0] as String?
                     when (packageName) {
                         "com.oculus.explore", "com.oculus.store" -> {
@@ -435,6 +440,7 @@ class MainHook : IXposedHookLoadPackage {
             "com.oculus.panelapp.library.LibraryViewModel",
             object : XC_MethodHook() {
                 override fun afterHookedMethod(param: MethodHookParam) {
+                    HookLog.fired("Explore and Store context menu")
                     val app = param.args[0]
                     if (app != null) {
                         val packageName =
@@ -454,7 +460,7 @@ class MainHook : IXposedHookLoadPackage {
             "com.oculus.panelapp.anytimeui.bar.apps.DynamicAppsViewModel",
             lpparam.classLoader,
             "getPermanentPinnedApps",
-            XC_MethodReplacement.returnConstant(LinkedHashMap<Any?, Any?>())
+            HookLog.constant("no permanent dock pins", LinkedHashMap<Any?, Any?>())
         )
         }
 
@@ -479,7 +485,7 @@ class MainHook : IXposedHookLoadPackage {
             lpparam.classLoader,
             "shouldUpdateDeviceConfigCache",
             "com.facebook.mobileconfig.factory.MobileConfigValueSource",
-            XC_MethodReplacement.returnConstant(
+            HookLog.constant("device config cache updates switch",
                 !preferences.getBoolean(
                     "block_device_config_updates", false
                 )
@@ -499,6 +505,7 @@ class MainHook : IXposedHookLoadPackage {
             "com.oculus.panelapp.settings.ui.SettingsToggleActionType",
             object : XC_MethodHook() {
                 override fun beforeHookedMethod(param: MethodHookParam) {
+                    HookLog.fired("Guardian off without confirmation")
                     val settingsManager =
                         XposedHelpers.getObjectField(param.thisObject, "settingsManager")
                     val previousValue = XposedHelpers.callMethod(
@@ -524,6 +531,7 @@ class MainHook : IXposedHookLoadPackage {
             Int::class.javaPrimitiveType,
             object : XC_MethodHook() {
                 override fun beforeHookedMethod(param: MethodHookParam) {
+                    HookLog.fired("hidden Guardian settings")
                     val key = param.args[0] as Int
                     if (key == GUARDIAN_CONFIG_SHOW_DEBUG_UI_TOGGLE) {
                         param.result = 1.0f
@@ -548,6 +556,7 @@ class MainHook : IXposedHookLoadPackage {
             object : XC_MethodHook() {
                 @Throws(Throwable::class)
                 override fun afterHookedMethod(param: MethodHookParam) {
+                    HookLog.fired("no Unknown Sources warning")
                     val resultList = param.result as MutableList<*>
 
                     val iterator: MutableIterator<*> = resultList.iterator()
@@ -577,6 +586,7 @@ class MainHook : IXposedHookLoadPackage {
             String::class.java,
             object : XC_MethodHook() {
                 override fun afterHookedMethod(param: MethodHookParam) {
+                    HookLog.fired("all shell features")
                     if (param.args[0] == "controlBar-v1") {
                         // What VrShell really sent, once per panel, to check this on a headset.
                         if (XposedHelpers.getAdditionalInstanceField(param.thisObject, "qeLogged") == null) {
@@ -598,7 +608,7 @@ class MainHook : IXposedHookLoadPackage {
             "com.oculus.panelapp.anytimeui.bar.apps.BarAppItem",
             lpparam.classLoader,
             "getAppRequiresLogin",
-            XC_MethodReplacement.returnConstant(false)
+            HookLog.constant("dock apps without login", false)
         )
         }
 
@@ -609,6 +619,7 @@ class MainHook : IXposedHookLoadPackage {
             $$"com.oculus.common.systemuxconfig.SystemUXConfiguration$Builder",
             object : XC_MethodHook() {
                 override fun afterHookedMethod(param: MethodHookParam) {
+                    HookLog.fired("SystemUX configuration flags")
                     buildList {
                         addAll(
                             listOf(
@@ -650,6 +661,7 @@ class MainHook : IXposedHookLoadPackage {
             Float::class.javaPrimitiveType,
             object : XC_MethodHook() {
                 override fun beforeHookedMethod(param: MethodHookParam) {
+                    HookLog.fired("battery icon range")
                     val level = param.args[0] as Float
                     if (level > 1.0f) {
                         param.args[0] = 1.0f
@@ -666,7 +678,7 @@ class MainHook : IXposedHookLoadPackage {
             "com.oculus.panelapp.anytimeui.AnytimeUIAndroidPanelApp",
             lpparam.classLoader,
             "isDebugBarEnabled",
-            XC_MethodReplacement.returnConstant(preferences.getBoolean("enable_dock_debug_bar", false))
+            HookLog.constant("dock debug bar switch", preferences.getBoolean("enable_dock_debug_bar", false))
         )
 
         // The debug bar slides out to the left of the status area, but Meta widens the dock's
@@ -699,6 +711,7 @@ class MainHook : IXposedHookLoadPackage {
                 "initializeDebugBar",
                 object : XC_MethodHook() {
                     override fun afterHookedMethod(param: MethodHookParam) {
+                        HookLog.fired("debug bar hover")
                         val panelApp = XposedHelpers.getObjectField(param.thisObject, "mPanelApp") ?: return
                         val status = XposedHelpers.getObjectField(param.thisObject, "mStatusView") as? View ?: return
                         if (!(XposedHelpers.callMethod(panelApp, "isAuiIAUpdateEnabled") as Boolean)) return
