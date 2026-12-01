@@ -175,11 +175,16 @@ object DockLibraryHooks {
                     if (param.throwable !is ClassCastException) return
                     val pinned = XposedHelpers.callMethod(param.thisObject, "getPinnedApps") as Map<*, *>
                     if (pinned.isNotEmpty()) return
-                    XposedHelpers.callMethod(param.thisObject, "writeAppListPrefValue",
-                        ArrayList<String>(), PINNED_PREF_KEY, maxPinned)
-                    XposedHelpers.setObjectField(param.thisObject, "evictedAppItem", null)
+                    // The pin is already off the dock: no crash, even if the save below fails.
                     param.result = null
-                    XposedBridge.log("$TAG: last pin removed (${param.args[0]}), saved an empty dock")
+                    try {
+                        XposedHelpers.callMethod(param.thisObject, "writeAppListPrefValue",
+                            ArrayList<String>(), PINNED_PREF_KEY, maxPinned)
+                        XposedHelpers.setObjectField(param.thisObject, "evictedAppItem", null)
+                        XposedBridge.log("$TAG: last pin removed (${param.args[0]}), saved an empty dock")
+                    } catch (t: Throwable) {
+                        XposedBridge.log("$TAG: last pin removed (${param.args[0]}), but not saved: $t")
+                    }
                 }
             })
     }
