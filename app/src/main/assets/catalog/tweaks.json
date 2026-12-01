@@ -1285,6 +1285,13 @@
           "preferenceDefault": false
         },
         {
+          "type": "switch",
+          "label": "Open the Dogfood panel",
+          "hint": "Lets the debug bar's Dogfooding Settings button open Meta's built-in dogfood panel (adb and MTP switches, app install status). Tabs that need Meta's internal servers stay empty. Its system update tab is hidden and its auth button no longer shows your account token. Off by default. Takes effect after the headset restarts.",
+          "preference": "unlock_dogfood_panel",
+          "preferenceDefault": false
+        },
+        {
           "type": "header",
           "label": "Before you uninstall QuestEnhancer",
           "hint": "Stock SystemUX reloads every saved pin and adds Store and Explore back, so a long dock overflows once the hooks are gone. Tap Remove everything below (it also puts the dock back to 5 pins), then turn the module off in Vector, restart, and uninstall."
