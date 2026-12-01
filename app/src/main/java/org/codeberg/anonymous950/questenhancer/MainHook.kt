@@ -66,6 +66,12 @@ class MainHook : IXposedHookLoadPackage {
             } catch (t: Throwable) {
                 XposedBridge.log("QuestEnhancer/VrShellPanels: hook not installed: $t")
             }
+            // Let Betta host the dock bar (off unless persist.qe.betta_dock_trust=1)
+            try {
+                VrShellDockTrust.install(lpparam.classLoader)
+            } catch (t: Throwable) {
+                XposedBridge.log("QuestEnhancer/VrShellDockTrust: hook not installed: $t")
+            }
             try {
                 VrShellDogfood.install(lpparam.classLoader)
             } catch (t: Throwable) {
