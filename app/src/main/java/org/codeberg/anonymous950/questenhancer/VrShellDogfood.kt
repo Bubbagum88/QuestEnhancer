@@ -15,6 +15,7 @@ import de.robv.android.xposed.XposedHelpers
  * Meta's dogfood program. VrShell's native code gets its device configs from the boot
  * config that ShellApplication builds at start through DeviceConfigClient.getBoolean
  * (BootConfig.configureDeviceConfigs), so this answers true for that one key there.
+ * Also allows access to the shell debug settings.
  *
  * Safety, while the switch is on:
  * - the OTA ("Summary") tab is not set up and is hidden, and the panel's OTA helper
@@ -28,6 +29,7 @@ import de.robv.android.xposed.XposedHelpers
 object VrShellDogfood {
     private const val TAG = "QE/Dogfood"
     private const val DOGFOOD_KEY = "oculus_systemshell:oculus_fb_dogfood_program"
+    private const val TRUSTED_USER_KEY = "oculus_systemshell:oculus_is_trusted_user"
     private const val PKG = "com.oculus.panelapp.dogfood"
 
     private val preferences = XSharedPreferences(BuildConfig.APPLICATION_ID, "xposed_preferences")
@@ -41,11 +43,12 @@ object VrShellDogfood {
             "com.oculus.deviceconfigclient.DeviceConfigClient", cl, "getBoolean", String::class.java,
             object : XC_MethodHook() {
                 override fun afterHookedMethod(param: MethodHookParam) {
-                    val key = param.args[0] as? String ?: return
-                    if (!key.contains("dogfood") && !key.contains("trusted")) return
+                    val key = param.args[0] as String ?: return
                     val original = param.result
-                    if (key == DOGFOOD_KEY) param.result = true
-                    if (logged.add(key)) Log.i(TAG, "$key: $original -> ${param.result}")
+                    if (key == DOGFOOD_KEY || key == TRUSTED_USER_KEY) {
+                        param.result = true
+                        if (logged.add(key)) Log.i(TAG, "$key: $original -> ${param.result}")
+                    }
                 }
             })
 
