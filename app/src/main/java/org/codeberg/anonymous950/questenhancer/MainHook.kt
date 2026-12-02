@@ -911,7 +911,8 @@ class MainHook : IXposedHookLoadPackage {
             "oculus_systemux:oculus_vrshell_physical_keyboard_layout_settings",
             "oculus_systemux_phone_notifications:feed_tab_enabled",
             "oculus_systemux:oculus_quest_profile_sharing",
-            "oculus_guardian:oculus_guardian_reality_tuner_slider"
+            "oculus_guardian:oculus_guardian_reality_tuner_slider",
+            "oculus_systemux:oculus_settings_virtual_workspace_section_enabled"
         )
         private val SYSTEMUX_OPTIONS = mapOf(
             "oculus_systemux:assistant_on_oculus" to true, // TODO: MAKE THIS CONFIGURABLE IN CASE PEOPLE DON'T WANT THE ASSISTANT
