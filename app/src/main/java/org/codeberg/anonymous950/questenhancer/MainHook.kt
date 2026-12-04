@@ -79,6 +79,18 @@ class MainHook : IXposedHookLoadPackage {
             }
             return
         }
+        // system_server: let Betta be accepted as a well-known VrShell panel by
+        // making the PackageManager report a Meta-trusted signature for Betta's
+        // package. This is the reachable path — VrShell itself (32-bit) can't be
+        // hooked on this device. Off unless persist.qe.betta_dock_trust=1.
+        if (lpparam.packageName == "android") {
+            try {
+                SystemServerPanelTrust.install(lpparam.classLoader)
+            } catch (t: Throwable) {
+                XposedBridge.log("QuestEnhancer/SysServerPanelTrust: hook not installed: $t")
+            }
+            return
+        }
         if (!TARGET_PACKAGES.contains(lpparam.packageName)) {
             return
         }
