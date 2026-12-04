@@ -1287,8 +1287,15 @@
         {
           "type": "switch",
           "label": "Open the Dogfood panel",
-          "hint": "Lets the debug bar's Dogfooding Settings button open Meta's built-in dogfood panel (adb and MTP switches, app install status), and lets the shell debug settings open. Tabs that need Meta's internal servers stay empty. Its system update tab is hidden and its auth button no longer shows your account token. Takes effect after the headset restarts.",
+          "hint": "Lets the debug bar's Dogfooding Settings button open Meta's built-in dogfood panel (adb and MTP switches, app install status). Tabs that need Meta's internal servers stay empty. Its system update tab is hidden and its auth button no longer shows your account token. Off by default. Takes effect after the headset restarts.",
           "preference": "unlock_dogfood_panel",
+          "preferenceDefault": false
+        },
+        {
+          "type": "switch",
+          "label": "Open the shell debug settings",
+          "hint": "Lets the internal settings' Shell debug settings button open Meta's shell debug panel (hidden settings, device config overrides, test actions). Needs Show debug bar in the dock: point at the left of the dock, tap the gear. Tells VrShell you are a trusted (Meta employee) user. Its test actions include crash, shut down and clear maps. Device config overrides and settings changed there are kept by Meta's services and stay after QuestEnhancer is uninstalled: use the panel's Clear all overrides first. Off by default. Takes effect after the headset restarts.",
+          "preference": "unlock_shell_debug",
           "preferenceDefault": false
         },
         {
