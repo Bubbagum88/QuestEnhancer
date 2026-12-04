@@ -76,6 +76,7 @@ object DockLibraryHooks {
         hook("last pin removed") { hookLastPinRemoved(cl) }
         hook("docks in sync") { hookDocksInSync(cl) }
         hook("dock width") { hookDockWidth(cl) }
+        hook("status area width") { hookStatusWidth(cl) }
         hook("accountless library") { hookAccountlessLibrary(cl) }
     }
 
@@ -268,6 +269,27 @@ object DockLibraryHooks {
                     }
                 })
         }
+    }
+
+    // --- 2e. no empty space after the clock -----------------------------------------
+    // With the newer dock layout (oculus_sysux_aui_ia_update) Meta gives the status area
+    // (profile, notifications, wifi, battery, clock) a fixed 274 wide
+    // (BarView.getSystemStatusViewLayoutWidth, anytime_bar_system_status_width_ia), but its
+    // buttons fill only 215 of it (hit targets 50 + 48 + 2 + 115, from the left), so an empty
+    // space about one app tile wide sat between the clock and the first pin. Let the area
+    // wrap its buttons instead. The older layout is left as it is.
+    private fun hookStatusWidth(cl: ClassLoader) {
+        XposedHelpers.findAndHookMethod(
+            "com.oculus.panelapp.anytimeui.bar.BarView", cl, "getSystemStatusViewLayoutWidth",
+            object : XC_MethodHook() {
+                override fun afterHookedMethod(param: MethodHookParam) {
+                    val panelApp = XposedHelpers.getObjectField(param.thisObject, "mPanelApp") ?: return
+                    if (!(XposedHelpers.callMethod(panelApp, "isAuiIAUpdateEnabled") as Boolean)) return
+                    val was = param.result
+                    param.result = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                    XposedBridge.log("$TAG: status area wraps its buttons (was $was px)")
+                }
+            })
     }
 
     /** Pins on [panelApp]'s dock (any live dock if it has none yet: all hold the same pins). */
