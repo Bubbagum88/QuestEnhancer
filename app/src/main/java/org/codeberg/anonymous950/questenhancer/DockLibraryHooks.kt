@@ -256,10 +256,14 @@ object DockLibraryHooks {
             XposedBridge.hookAllMethods(XposedHelpers.findClass(DYNAMIC_APPS_VM, cl), method,
                 object : XC_MethodHook() {
                     override fun afterHookedMethod(param: MethodHookParam) {
-                        try {
-                            resizeDock(XposedHelpers.getObjectField(param.thisObject, "panelApp") ?: return)
-                        } catch (t: Throwable) {
-                            XposedBridge.log("$TAG: dock not resized after $method: $t")
+                        val panelApp = XposedHelpers.getObjectField(param.thisObject, "panelApp") ?: return
+                        // Pins can change off the UI thread (a Library request); views can't.
+                        android.os.Handler(android.os.Looper.getMainLooper()).post {
+                            try {
+                                resizeDock(panelApp)
+                            } catch (t: Throwable) {
+                                XposedBridge.log("$TAG: dock not resized after $method: $t")
+                            }
                         }
                     }
                 })
