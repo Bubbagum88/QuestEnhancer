@@ -24,7 +24,8 @@
 
         <!-- Quest 1 Manager: a normal 2D panel, opened from the app library.
              Landscape, and a bigger default panel than the phone-sized one
-             (VrShell reads <layout> defaultWidth/defaultHeight for 2D apps). -->
+             (VrShell reads <layout> defaultWidth/defaultHeight for 2D apps).
+             1233x867 is the size isaac picked on the headset (panels are 160 dpi, so px = dp). -->
         <activity
             android:name=".manager.ManagerActivity"
             android:label="Quest Enhancer"
@@ -34,8 +35,8 @@
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboard|keyboardHidden|navigation|uiMode">
             <layout
-                android:defaultWidth="1280dp"
-                android:defaultHeight="800dp"
+                android:defaultWidth="1233dp"
+                android:defaultHeight="867dp"
                 android:gravity="center" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
