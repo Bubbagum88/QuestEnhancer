@@ -45,6 +45,10 @@ object DockLibraryHooks {
     // A live dock, for the pinned count AppStateUtil reports. All docks hold the same pins.
     private val dockViewModel: Any? get() = synchronized(liveDocks) { liveDocks.lastOrNull() }
 
+    // The Libraries' app fetchers that are alive (the home Library, and one inside a VR app).
+    private val liveLibraries = java.util.Collections.synchronizedList(ArrayList<Any>())
+    private const val LIBRARY_ORCHESTRATOR = "com.oculus.panelapp.library.fetchers.LibraryAppsOrchestrator"
+
     // Set while our own code (or Meta's unknown-sources scan) needs OCMS's real list.
     private val rawOcms = ThreadLocal<Boolean>()
 
@@ -232,27 +236,68 @@ object DockLibraryHooks {
 
     // --- 2d. a dock wide enough for the pins ----------------------------------------
     // Meta sizes the dock's window for its 5 pins (AnytimeUIAndroidPanelApp.getBarViewWidth:
-    // 799, or 672 for the older layout). With more pins the centred dock runs past both
-    // edges of its window. Widen it by one app tile per pin over 5 the cap allows. The window
-    // is sized once when SystemUX starts, and a cap change restarts SystemUX.
+    // 799, or 672 for the older layout); with more pins the dock ran past its window. Widen
+    // it by one app tile per pin over 5. Sized by the pins there are, not the cap: sized by
+    // the cap, a dock with fewer pins had an empty space beside the clock. The window's size
+    // is set when it is made, so it is set again (AndroidPanelApp.setLayerSize) whenever
+    // the pins change.
     private fun hookDockWidth(cl: ClassLoader) {
         if (maxPinned <= STOCK_PINNED) return
         XposedHelpers.findAndHookMethod(
             "com.oculus.panelapp.anytimeui.AnytimeUIAndroidPanelApp", cl, "getBarViewWidth",
             object : XC_MethodHook() {
                 override fun afterHookedMethod(param: MethodHookParam) {
-                    val ia = XposedHelpers.callMethod(param.thisObject, "isAuiIAUpdateEnabled") as Boolean
-                    val context = XposedHelpers.callMethod(param.thisObject, "getContext") as Context
-                    val res = context.resources
-                    // The dock tile's own width (anytime_bar_app_tile_layout_width[_ia]: 50 or 58 dp)
-                    val id = res.getIdentifier(
-                        if (ia) "anytime_bar_app_tile_layout_width_ia" else "anytime_bar_app_tile_layout_width",
-                        "dimen", context.packageName)
-                    val tile = if (id != 0) (res.getDimension(id) / res.displayMetrics.density).toInt()
-                               else if (ia) 50 else 58
-                    param.result = (param.result as Int) + (maxPinned - STOCK_PINNED) * tile
+                    val extra = pinnedCount(param.thisObject).coerceAtMost(maxPinned) - STOCK_PINNED
+                    if (extra <= 0) return
+                    param.result = (param.result as Int) + extra * tileWidth(param.thisObject)
                 }
             })
+        for (method in listOf("initializePinnedApps", "addPinnedApp", "removePinnedApp")) {
+            XposedBridge.hookAllMethods(XposedHelpers.findClass(DYNAMIC_APPS_VM, cl), method,
+                object : XC_MethodHook() {
+                    override fun afterHookedMethod(param: MethodHookParam) {
+                        val panelApp = XposedHelpers.getObjectField(param.thisObject, "panelApp") ?: return
+                        // Pins can change off the UI thread (a Library request); views can't.
+                        android.os.Handler(android.os.Looper.getMainLooper()).post {
+                            try {
+                                resizeDock(panelApp)
+                            } catch (t: Throwable) {
+                                XposedBridge.log("$TAG: dock not resized after $method: $t")
+                            }
+                        }
+                    }
+                })
+        }
+    }
+
+    /** Pins on [panelApp]'s dock (any live dock if it has none yet: all hold the same pins). */
+    private fun pinnedCount(panelApp: Any): Int {
+        val vm = synchronized(liveDocks) {
+            liveDocks.lastOrNull { XposedHelpers.getObjectField(it, "panelApp") === panelApp } ?: liveDocks.lastOrNull()
+        } ?: return STOCK_PINNED
+        return (XposedHelpers.callMethod(vm, "getPinnedApps") as Map<*, *>).size
+    }
+
+    /** The dock tile's own width in dp (anytime_bar_app_tile_layout_width[_ia]: 50 or 58). */
+    private fun tileWidth(panelApp: Any): Int {
+        val ia = XposedHelpers.callMethod(panelApp, "isAuiIAUpdateEnabled") as Boolean
+        val context = XposedHelpers.callMethod(panelApp, "getContext") as Context
+        val res = context.resources
+        val id = res.getIdentifier(
+            if (ia) "anytime_bar_app_tile_layout_width_ia" else "anytime_bar_app_tile_layout_width",
+            "dimen", context.packageName)
+        return if (id != 0) (res.getDimension(id) / res.displayMetrics.density).toInt() else if (ia) 50 else 58
+    }
+
+    private fun resizeDock(panelApp: Any) {
+        val layer = XposedHelpers.callMethod(panelApp, "getPanelLayer", "#main") ?: return
+        val dp = XposedHelpers.callMethod(panelApp, "getBarViewWidth") as Int
+        val context = XposedHelpers.callMethod(panelApp, "getContext") as Context
+        val px = (dp * context.resources.displayMetrics.density + 0.5f).toInt()
+        if (XposedHelpers.callMethod(layer, "getWidthInPixels") as Int == px) return
+        val height = XposedHelpers.callMethod(layer, "getHeightInPixels") as Int
+        XposedHelpers.callMethod(panelApp, "setLayerSize", layer, px, height)
+        XposedBridge.log("$TAG: dock resized for ${pinnedCount(panelApp)} pins ($dp wide)")
     }
 
     // --- 3. Library without a Meta account -----------------------------------------
@@ -335,8 +380,41 @@ object DockLibraryHooks {
                 if (unseen.isPresent) edit.putBoolean(pkg + "_is_unseen", unseen.get() as Boolean)
                 if (recent.isPresent) edit.putLong(pkg + "_recent_activity", recent.get() as Long)
                 edit.apply()
+                // OCMS would tell the Libraries the app changed; nothing does for this local
+                // copy, so the "new" dot stayed until a Library was opened anew.
+                refreshLibraries(pkg)
             }
         })
+
+        // Without an account the Libraries' apps come from getAllApps above, which Meta
+        // re-reads only when OCMS signals a change: an uninstalled app stayed listed (and in
+        // the Library's saved cache) until SystemUX's data was cleared. Meta's own package
+        // receiver re-reads only Unknown Sources; re-read the apps too.
+        // Its own try: without it the Library still works, only less up to date.
+        try {
+            val orchestrator = XposedHelpers.findClass(LIBRARY_ORCHESTRATOR, cl)
+            XposedBridge.hookAllConstructors(orchestrator, object : XC_MethodHook() {
+                override fun afterHookedMethod(param: MethodHookParam) {
+                    liveLibraries.add(param.thisObject)
+                }
+            })
+            XposedHelpers.findAndHookMethod(orchestrator, "destroy", object : XC_MethodHook() {
+                override fun afterHookedMethod(param: MethodHookParam) {
+                    liveLibraries.remove(param.thisObject)
+                }
+            })
+            XposedHelpers.findAndHookMethod("$LIBRARY_ORCHESTRATOR\$1", cl, "onReceive",
+                Context::class.java, android.content.Intent::class.java, object : XC_MethodHook() {
+                    override fun afterHookedMethod(param: MethodHookParam) {
+                        if (!accountless) return
+                        val intent = param.args[1] as android.content.Intent
+                        XposedBridge.log("$TAG: ${intent.action} ${intent.data?.schemeSpecificPart}: Library apps re-read")
+                        XposedHelpers.callMethod(XposedHelpers.getObjectField(param.thisObject, "this\$0"), "onAppsChanged", "")
+                    }
+                })
+        } catch (t: Throwable) {
+            XposedBridge.log("$TAG: Library refresh hooks not installed: $t")
+        }
 
         // Meta's unknown-sources scan reads OCMS to leave out the apps it knows: give it
         // the real list, and note whether it was empty.
@@ -378,15 +456,36 @@ object DockLibraryHooks {
                     val binding = param.args[1] ?: return
                     if (!(XposedHelpers.callMethod(fakeAppCompanion, "isFromUnknownSource", app) as Boolean)) return
                     val context = XposedHelpers.getObjectField(param.thisObject, "mContext") as Context
+                    // No icon: the app was uninstalled while still listed. Meta's own loader
+                    // can't read an unknown_source:// address and crashes SystemUX, so it
+                    // never gets one: the default icon until the list is re-read.
                     val icon = XposedHelpers.callMethod(fakeAppCompanion, "getAppIconForUnknownPackage", context, app)
-                        ?: return
+                        ?: defaultIcon(context)
                     val image = XposedHelpers.getObjectField(binding, "imageView") as android.widget.ImageView
                     image.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-                    image.setImageDrawable(icon as android.graphics.drawable.Drawable)
-                    XposedHelpers.callMethod(binding, "setImageAvailable", true)
+                    image.setImageDrawable(icon as android.graphics.drawable.Drawable?)
+                    XposedHelpers.callMethod(binding, "setImageAvailable", icon != null)
                     param.result = null
                 }
             })
+    }
+
+    private fun defaultIcon(context: Context): android.graphics.drawable.Drawable? {
+        val id = context.resources.getIdentifier("anytime_bar_icon_default", "drawable", context.packageName)
+        return if (id != 0) context.getDrawable(id) else null
+    }
+
+    /** Has every live Library re-read [pkg] (with an empty name, all its apps). */
+    private fun refreshLibraries(pkg: String) {
+        val libraries = synchronized(liveLibraries) { ArrayList(liveLibraries) }
+        if (libraries.isEmpty()) return
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            for (library in libraries) try {
+                XposedHelpers.callMethod(library, "onAppsChanged", pkg)
+            } catch (t: Throwable) {
+                XposedBridge.log("$TAG: Library not refreshed for $pkg: $t")
+            }
+        }
     }
 
     /** The locally installed (non-system) apps, as Library apps. */
