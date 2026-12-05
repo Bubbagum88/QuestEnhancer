@@ -253,11 +253,22 @@ object DockLibraryHooks {
                     param.result = (param.result as Int) + extra * tileWidth(param.thisObject)
                 }
             })
+        XposedBridge.log("$TAG: getBarViewWidth hook installed (maxPinned=$maxPinned)")
+        // Diagnostic (one build): the dock gap on r251 was "resize never logged". These
+        // tell us why in one go — whether each resize trigger even bound to a method on
+        // this SystemUX build (bound=0 = the method name is gone/renamed, the top suspect),
+        // and then whether each firing reached resizeDock. Pin changes are rare, so this
+        // does not spam the log.
         for (method in listOf("initializePinnedApps", "addPinnedApp", "removePinnedApp")) {
-            XposedBridge.hookAllMethods(XposedHelpers.findClass(DYNAMIC_APPS_VM, cl), method,
+            val bound = XposedBridge.hookAllMethods(XposedHelpers.findClass(DYNAMIC_APPS_VM, cl), method,
                 object : XC_MethodHook() {
                     override fun afterHookedMethod(param: MethodHookParam) {
-                        val panelApp = XposedHelpers.getObjectField(param.thisObject, "panelApp") ?: return
+                        val panelApp = XposedHelpers.getObjectField(param.thisObject, "panelApp")
+                        if (panelApp == null) {
+                            XposedBridge.log("$TAG: resize trigger $method fired, but panelApp is null")
+                            return
+                        }
+                        XposedBridge.log("$TAG: resize trigger $method fired")
                         // Pins can change off the UI thread (a Library request); views can't.
                         android.os.Handler(android.os.Looper.getMainLooper()).post {
                             try {
@@ -268,6 +279,8 @@ object DockLibraryHooks {
                         }
                     }
                 })
+            XposedBridge.log("$TAG: resize trigger $method: ${bound.size} bound"
+                    + if (bound.isEmpty()) " (method not found on this build)" else "")
         }
     }
 
@@ -312,11 +325,17 @@ object DockLibraryHooks {
     }
 
     private fun resizeDock(panelApp: Any) {
-        val layer = XposedHelpers.callMethod(panelApp, "getPanelLayer", "#main") ?: return
+        val layer = XposedHelpers.callMethod(panelApp, "getPanelLayer", "#main")
+        if (layer == null) {
+            XposedBridge.log("$TAG: resize skipped: no #main layer yet")
+            return
+        }
         val dp = XposedHelpers.callMethod(panelApp, "getBarViewWidth") as Int
         val context = XposedHelpers.callMethod(panelApp, "getContext") as Context
         val px = (dp * context.resources.displayMetrics.density + 0.5f).toInt()
-        if (XposedHelpers.callMethod(layer, "getWidthInPixels") as Int == px) return
+        val current = XposedHelpers.callMethod(layer, "getWidthInPixels") as Int
+        XposedBridge.log("$TAG: resize check: pins=${pinnedCount(panelApp)} barWidth=${dp}dp current=${current}px target=${px}px")
+        if (current == px) return
         val height = XposedHelpers.callMethod(layer, "getHeightInPixels") as Int
         XposedHelpers.callMethod(panelApp, "setLayerSize", layer, px, height)
         XposedBridge.log("$TAG: dock resized for ${pinnedCount(panelApp)} pins ($dp wide)")
