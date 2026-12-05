@@ -36,12 +36,12 @@ data class Bundled(val fix: String, val id: String, val version: String, val ver
 
 /** One setting of a tweak. Commands run as root; `{value}` is the chosen option's value. */
 data class Control(
-    /** "header" (a sub-heading), "switch", "choice", "button" or "slider". */
+    /** "header" (a sub-heading), "switch", "choice", "button", "slider" or "number". */
     val type: String,
     val label: String,
     /** Smaller text under the label. */
     val hint: String = "",
-    /** Regex on the check output. Switch: a match means on. Choice: group 1 is the current value. */
+    /** Regex on the check output. Switch: a match means on. Choice, number: group 1 is the current value. */
     val state: Regex?,
     val on: String = "",
     val off: String = "",
@@ -55,7 +55,10 @@ data class Control(
     val confirmOff: String = "",
     val preference: String = "",
     val preferenceDefault: Boolean = false,
-    /** Slider: its range and the value used before it is first moved (an int preference). */
+    /**
+     * Slider: its range and the value used before it is first moved (an int preference).
+     * Number: the accepted range, and the value shown when the check reads none.
+     */
     val min: Int = 0,
     val max: Int = 0,
     val valueDefault: Int = 0,

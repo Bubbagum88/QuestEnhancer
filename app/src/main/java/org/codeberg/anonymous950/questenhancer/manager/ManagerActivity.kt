@@ -10,7 +10,9 @@ import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
+import android.text.InputType
 import android.view.View
+import android.widget.EditText
 import android.widget.CheckBox
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
@@ -294,7 +296,7 @@ class ManagerActivity : Activity() {
         }
     }
 
-    /** One setting: a sub-heading, a switch on the right, a row of choices, or a button. */
+    /** One setting: a sub-heading, a switch on the right, a row of choices, a slider, a number field, or a button. */
     private fun control(t: Tweak, c: Control, output: String): View {
         if (c.type == "header") return label(c.label, 13f, dim, bold = true).apply {
             setPadding(0, dp(22), 0, 0)
@@ -378,6 +380,39 @@ class ManagerActivity : Activity() {
                     })
                 }, LinearLayout.LayoutParams(dp(360), LinearLayout.LayoutParams.WRAP_CONTENT))
                 row.addView(value, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(12) })
+                box.addView(row)
+            }
+            "number" -> {
+                // A whole number typed in, checked against min..max, then run as `{value}`.
+                val current = c.state?.find(output)?.groupValues?.getOrNull(1)?.toIntOrNull()
+                val field = EditText(this).apply {
+                    inputType = InputType.TYPE_CLASS_NUMBER
+                    setText((current ?: c.valueDefault).toString())
+                    setTextColor(Color.WHITE)
+                    textSize = 15f
+                    setSingleLine()
+                }
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(0, dp(8), 0, 0)
+                }
+                row.addView(field, LinearLayout.LayoutParams(dp(160), LinearLayout.LayoutParams.WRAP_CONTENT))
+                row.addView(label(c.on.ifEmpty { "Set" }, 14f, Color.WHITE, bold = true).apply {
+                    setPadding(dp(16), dp(8), dp(16), dp(8))
+                    background = rounded(accent)
+                    setOnClickListener {
+                        val v = field.text.toString().trim().toIntOrNull()
+                        if (v == null || v < c.min || v > c.max) {
+                            Toast.makeText(this@ManagerActivity, "Enter a number from ${c.min} to ${c.max}", Toast.LENGTH_LONG).show()
+                        } else {
+                            confirmThen(c.confirm.replace("{value}", v.toString())) {
+                                act(t, c.run.replace("{value}", v.toString()), showOutput = true)
+                            }
+                        }
+                    }
+                }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(12) })
                 box.addView(row)
             }

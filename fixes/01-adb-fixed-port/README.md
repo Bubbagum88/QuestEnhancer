@@ -16,6 +16,11 @@ listens on 5555 with no pairing (`ro.adb.secure=0` on this headset).
 connects. If 5555 is ever refused: plug in USB and run
 `.\adb -s USB_SERIAL tcpip 5555` (the serial from `.\adb devices`).
 
+**Another port.** Any port from 1 to 65535 works: `apply.ps1 -Port 6000`,
+or the Manager's Port field (System fixes > Wireless adb on a fixed port),
+which sets the property with `resetprop -p` and restarts adb on the new port
+right away. Connect with `adb connect HEADSET_IP:PORT`.
+
 **Undo.** `undo.ps1` clears the property; after a reboot adb is USB only
 again.
 
