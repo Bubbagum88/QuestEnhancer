@@ -44,6 +44,9 @@ import java.security.MessageDigest
  * `persist.qe.betta_dock_trust` is "1" AND the kill-switch file
  * `/data/local/tmp/betta-safe` is absent (both read per call). Takes effect on
  * the next getPackageInfo call; the kill switch disables it live.
+ *
+ * `android` is not in the module's default scope: a Betta tester adds it in
+ * Vector by hand, so QuestEnhancer stays out of system_server for everyone else.
  */
 object SystemServerPanelTrust {
     private const val TAG = "QE/SysServerPanelTrust"
@@ -156,14 +159,16 @@ object SystemServerPanelTrust {
         val hooks = XposedBridge.hookAllMethods(pms, "getPackageInfo",
             object : XC_MethodHook() {
                 override fun afterHookedMethod(param: MethodHookParam) {
-                    if (!active()) return
-                    val result = param.result ?: return
-                    if (result !is PackageInfo) return
+                    // getPackageInfo runs constantly in system_server: the cheap
+                    // checks (package name, flags) come first, so for every other
+                    // app this returns before any file or prop is read.
                     try {
                         val pkg = param.args.getOrNull(0) as? String ?: return
                         if (pkg !in SPOOF_PACKAGES) return
                         val flags = (param.args.getOrNull(1) as? Number)?.toInt() ?: return
                         if (flags and (GET_SIGNATURES or GET_SIGNING_CERTIFICATES) == 0) return
+                        val result = param.result as? PackageInfo ?: return
+                        if (!active()) return
 
                         val ctx = systemContext() ?: return
                         resolveDonor(ctx)
