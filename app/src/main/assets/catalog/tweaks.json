@@ -1059,9 +1059,9 @@
     },
     {
       "id": "adb-port",
-      "name": "Wireless adb on port 5555",
+      "name": "Wireless adb on a fixed port",
       "area": "System fixes",
-      "summary": "Fix 01: adb over Wi-Fi on a fixed port with no pairing, after every restart. Anyone on the same Wi-Fi can connect while it's on: use it on a trusted network.",
+      "summary": "Fix 01: adb over Wi-Fi on a fixed port (5555 unless you pick another) with no pairing, after every restart. Anyone on the same Wi-Fi can connect while it's on: use it on a trusted network.",
       "author": "Bubbagum88",
       "url": "https://github.com/Bubbagum88/QuestEnhancer/tree/main/fixes/01-adb-fixed-port",
       "licence": "GPL-3.0",
@@ -1070,12 +1070,23 @@
       "controls": [
         {
           "type": "switch",
-          "label": "Fixed port 5555",
-          "state": "^port=5555$",
-          "on": "setprop persist.adb.tcp.port 5555",
+          "label": "Fixed port",
+          "state": "^port=[0-9]+$",
+          "on": "resetprop -p persist.adb.tcp.port 5555",
           "off": "resetprop -p --delete persist.adb.tcp.port",
-          "hint": "Takes effect at the next restart",
+          "hint": "On sets port 5555. Takes effect at the next restart",
           "confirmOff": "After the next restart adb works over USB only, until you set this again. Turn it off?"
+        },
+        {
+          "type": "number",
+          "label": "Port",
+          "hint": "Any port from 1 to 65535 (5555 is adb's usual one). Set restarts adb on the new port now, which drops any PC connected over adb; reconnect it at the headset's IP and the new port.",
+          "state": "^port=([0-9]+)$",
+          "min": 1,
+          "max": 65535,
+          "valueDefault": 5555,
+          "confirm": "Set the adb port to {value} and restart adb now? A PC connected over adb is dropped and must reconnect on port {value}.",
+          "run": "resetprop -p persist.adb.tcp.port {value} && resetprop service.adb.tcp.port {value} && stop adbd && start adbd && echo 'adb now on port {value}'"
         }
       ]
     },

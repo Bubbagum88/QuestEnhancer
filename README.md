@@ -106,7 +106,7 @@ Each fix has its own folder with:
 
 | Fix | What it does | Status |
 | --- | --- | --- |
-| [01-adb-fixed-port](fixes/01-adb-fixed-port) | Wireless adb always on port 5555, no pairing | Confirmed on headset, survives reboot (2026-11-05) |
+| [01-adb-fixed-port](fixes/01-adb-fixed-port) | Wireless adb always on a fixed port (5555 or your own), no pairing | Confirmed on headset, survives reboot (2026-11-05) |
 | [02-chats-crashloop](fixes/02-chats-crashloop) | Stops the "Chats keeps crashing" loop | Applied on headset (disabled since 2026-10-26) |
 | [03-devsettings-selinux](fixes/03-devsettings-selinux) | Android Developer options no longer crash | Confirmed on headset after reboot (2026-11-05) |
 | [04-systemux-accountless](fixes/04-systemux-accountless) | Community module: dock pins any app (up to 10), Library works without a Meta account | Installed then removed 2026-11-06 (hid sideloads on an account headset); its dock/Library changes now live in this app as hooks |
