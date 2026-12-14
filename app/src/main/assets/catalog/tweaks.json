@@ -1266,6 +1266,13 @@
           "preferenceDefault": false
         },
         {
+          "type": "switch",
+          "label": "Store and Explore as system tiles",
+          "hint": "Off by default. Library tiles for Store and Explore open Meta's old built-in panels instead of the apps, and skip download and update. Store 341 has no such panel, so with this on its tile does nothing. Takes effect after Restart SystemUX.",
+          "preference": "store_explore_fake_apps",
+          "preferenceDefault": false
+        },
+        {
           "type": "slider",
           "label": "Dock pins",
           "hint": "How many apps the dock holds (Meta's is 5). Takes effect after Restart SystemUX. Lower it and the dock keeps the first ones that fit and unpins the rest.",

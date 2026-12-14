@@ -431,7 +431,14 @@ class MainHook : IXposedHookLoadPackage {
 
         }
 
-        safely("Explore and Store as fake apps") {
+        // Store and Explore as fake apps: off by default. A fake app's Library tile opens the
+        // app's old shell panel (com.oculus.store/.PanelService) instead of launching it, and
+        // skips the tile's download/update/install action. Store 341 has no PanelService, so
+        // with this on the Store tile did nothing (VrShell: "Invalid package info for
+        // com.oculus.store", headset bisect 2026-12-14) and Store/Explore could not be
+        // downloaded from the Library. The context menu hook below only serves fake apps.
+        val storeExploreFake = preferences.getBoolean("store_explore_fake_apps", false)
+        if (storeExploreFake) safely("Explore and Store as fake apps") {
         // make them fake apps so they don't have all the context menu options that can't be chosen (such as see details and permissions)
         XposedHelpers.findAndHookMethod(
             $$"com.oculus.vrshell.util.FakeAppUtil$Companion",
@@ -452,7 +459,7 @@ class MainHook : IXposedHookLoadPackage {
 
         }
 
-        safely("Explore and Store context menu") {
+        if (storeExploreFake) safely("Explore and Store context menu") {
         // TODO: why is this even necessary?
         // for some reason, I need this patch for explore and store to even have a context menu
         // but this should happen anyway with the other code
