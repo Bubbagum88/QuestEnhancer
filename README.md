@@ -14,8 +14,8 @@ Magisk). It holds two things:
 - `fixes/` and `apps/`: other OS fixes for the Quest 1, each with the scripts
   that apply and undo it, working toward one OS patcher.
 
-Decompiled Meta apps and research notes are kept separately (not public,
-since the decompiled code is Meta's).
+Decompiled Meta apps, specs and research notes are in
+[quest1-DECOMP](https://github.com/Bubbagum88/quest1-DECOMP) (public).
 
 ## Install QuestEnhancer
 
@@ -112,7 +112,7 @@ Each fix has its own folder with:
 | [04-systemux-accountless](fixes/04-systemux-accountless) | Community module: dock pins any app (up to 10), Library works without a Meta account | Installed then removed 2026-11-06 (hid sideloads on an account headset); its dock/Library changes now live in this app as hooks |
 | [05-boot-logo](fixes/05-boot-logo) | Your own (random) logo in the boot animation instead of the Meta logo | Boot image method confirmed on cold boot (2026-11-06); first ~2 s Meta logo is in signed XBL, can't change. Bring your own logos. |
 | [06-questenhancer](fixes/06-questenhancer) | Setting up this app: Zygisk, Vector, scope | Installed 2026-11-06; Pin and 6+ dock pins confirmed, empty-dock and accountless Library untested |
-| [07-cast-feedback-shim](fixes/07-cast-feedback-shim) | Zygisk shim for casting to dual-homed TVs | Hooks load (v5); fix itself not yet proven |
+| [07-cast-feedback-shim](fixes/07-cast-feedback-shim) | Zygisk shim for casting to dual-homed TVs | Works on the owner's headset (v6, 2026-12-12); see its Status section |
 | [08-ocms-auto-updates](fixes/08-ocms-auto-updates) | Keeps Meta's app auto-updates off | Verified over 3 days on headset (2026-11-09) |
 | [09-status-led](fixes/09-status-led) | Status LED: an effect and colour each for worn, charging, charged and asleep; settings apply live | Based on Juspertinry's q1_led (MIT); PC-tested, not yet on headset |
 | [10-passthrough-tint](fixes/10-passthrough-tint) | Colour tint for the black and white passthrough | Juspertinry's q1_ptcolor (MIT), unchanged; not yet on headset |
