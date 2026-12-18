@@ -980,7 +980,7 @@ class MainHook : IXposedHookLoadPackage {
             "oculus_shared_social:oculus_parties_enable_aui_mic_switcher_controls" to true,
             "oculus_shared_social:oculus_parties_enable_auto_mic_mixing" to false,
             "oculus_systemux:oculus_systemux_library_show_unknown_sources_for_copresence" to true, // allows you to choose unknown sources for coprescense
-            "oculus_shared_core:is_trusted_user" to true, // WARNING!  SENDS IS EMPLOYEE ON TELEMETRY!  also make configurable whether the internal thing shows up on the dock
+            "oculus_shared_core:is_trusted_user" to true, // WARNING: SystemUX attaches this flag to its telemetry events as `is_employee` (it does not turn logging on or off), so forcing it true labels this headset's events as employee events. quest1-DECOMP spec 60 also reads it as what makes the bar debug tab exist. Also make configurable whether the internal thing shows up on the dock
             "oculus_systemux:oculus_party_per_person_mute" to true,
             "oculus_systemux:oculus_sysux_phone_notifs_iconography" to true, // shows custom icons for phone notifications
             "arvr_social_identity:simile_follow_request_banner_enabled" to true

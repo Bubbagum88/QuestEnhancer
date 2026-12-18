@@ -128,6 +128,22 @@ runs `ndk-build` for arm64-v8a and armeabi-v7a, drops each result into
 `module/zygisk/<abi>.so`, then packs `module/` into `07-cast-feedback-shim.zip`.
 Requires Magisk + Zygisk (or a Zygisk provider such as Vector) on the headset.
 
+## Status
+
+Root cause (measured on the owner's Vizio, 2026-11-06): a receiver with two live
+interfaces (Ethernet and Wi-Fi) is cast to on one IP but streams its RTP/RTCP
+feedback from the other. Horizon's old WebRTC matches inbound packets by exact
+address and drops that feedback ("non-STUN packet from unknown address"), so the
+bandwidth estimate stays near 300 kbps: about 2 fps and 2-5 s of lag. The shim
+accepts that second IP.
+
+Quick workaround without the shim: keep only one network interface up on the
+receiver (for example, turn off the TV's Wi-Fi when it is on Ethernet).
+
+Tested: on the headset by the owner (v6, 2026-12-12), casting to the Vizio and to a
+second TV, which he reports works. Not tested by us: other receivers, or firmware
+other than v50.
+
 ## Scope / safety
 
 - Installed only in `com.oculus.horizon`; the module unloads itself in every other
