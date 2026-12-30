@@ -133,6 +133,34 @@ class MainHook : IXposedHookLoadPackage {
             )
         })
 
+        // Privacy-sensitive flags upstream forced true as "TODO: figure this out". A read of the
+        // decompiled SystemUX (quest1-DECOMP meta-apps/) shows what each one actually does, so each
+        // now has its own switch in the Manager. Defaults keep the previous behaviour, except the
+        // health/fitness upload gate, which defaults off.
+        //
+        // is_trusted_user: SystemUX tags every People-You-May-Know analytics event with is_employee =
+        // this flag (OcPymkLogger), and the file viewer only runs the linked-FB-account query for a
+        // trusted user. Horizon also reads it to turn on debug mode + the ACRA crash reporter, and
+        // quest1-DECOMP spec 60 reads it as what makes the dock bar's debug tab exist. Default on
+        // keeps the debug tab; turn off to stop labelling this headset's events as employee events.
+        if (preferences.getBoolean("report_trusted_user", true)) {
+            deviceConfigOverride["oculus_shared_core:is_trusted_user"] = DeviceConfigValue(true)
+        }
+        // vr_camera_ignore_allowlist: OVRMediaServiceManager grants the VR (casting/passthrough)
+        // camera to an app if it is on Meta's allowlist OR this flag is set, so forcing it true lets
+        // every app read the VR camera. Default on keeps casting of sideloaded apps working; turn off
+        // to restore Meta's per-app allowlist.
+        if (preferences.getBoolean("vr_camera_all_apps", true)) {
+            deviceConfigOverride["oculus_casting:vr_camera_ignore_allowlist"] = DeviceConfigValue(true)
+        }
+        // health_payer_project_enabled: the safety switch the fitness tracker's upload worker checks
+        // before it uploads health/fitness activity to Meta over GraphQL (HealthtechFitnessActivityUploadWorker).
+        // There is no user feature behind it, so default off (do not force it); turn on only to let
+        // Meta's health data sync run. A separate per-user sync preference still gates the actual upload.
+        if (preferences.getBoolean("enable_health_data_upload", false)) {
+            deviceConfigOverride["healthtech_oculus:health_payer_project_enabled"] = DeviceConfigValue(true)
+        }
+
         // things only "trusted users" can do (own group: a missing method on another
         // SystemUX build must not cost the device config overrides installed below)
         safely("trusted-user settings (date and time)") {
@@ -964,8 +992,9 @@ class MainHook : IXposedHookLoadPackage {
             "oculus_mobile_core_2022:enable_camera_panel_status_update" to true,
             "oculus_shared_systemshell:oculus_vrshell_enable_test_keyboards" to true, // allows keyboards from apps marked as test to be selected
             "oculus_systemux:oculus_fitness_tracking_dogfooding" to true, // TODO: figure this out
-            "healthtech_oculus:health_payer_project_enabled" to true, // TODO: figure this out
-            "oculus_casting:vr_camera_ignore_allowlist" to true, // TODO: figure this out
+            // healthtech_oculus:health_payer_project_enabled and oculus_casting:vr_camera_ignore_allowlist
+            // moved below, under their own switches (they gate real data/camera behaviour). See the
+            // "privacy-sensitive forced flags" block after the SYSTEMUX_OPTIONS puts.
             "oculus_notifications:show_vr_notif_inspector" to true, // TODO: make this configurable, it's a debug feature
             // TODO: figure these out
             "oculus_shared_reactvr_apps:oculus_pc_allow_mirroring_application_passthrough" to true,
@@ -980,7 +1009,7 @@ class MainHook : IXposedHookLoadPackage {
             "oculus_shared_social:oculus_parties_enable_aui_mic_switcher_controls" to true,
             "oculus_shared_social:oculus_parties_enable_auto_mic_mixing" to false,
             "oculus_systemux:oculus_systemux_library_show_unknown_sources_for_copresence" to true, // allows you to choose unknown sources for coprescense
-            "oculus_shared_core:is_trusted_user" to true, // WARNING: SystemUX attaches this flag to its telemetry events as `is_employee` (it does not turn logging on or off), so forcing it true labels this headset's events as employee events. quest1-DECOMP spec 60 also reads it as what makes the bar debug tab exist
+            // oculus_shared_core:is_trusted_user moved below, under the "Report as a trusted user" switch.
             "oculus_systemux:oculus_party_per_person_mute" to true,
             "oculus_systemux:oculus_sysux_phone_notifs_iconography" to true, // shows custom icons for phone notifications
             "arvr_social_identity:simile_follow_request_banner_enabled" to true
