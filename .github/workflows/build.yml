@@ -1,9 +1,20 @@
 name: Build APK
 
+# A push to a branch that also has an open PR used to fire this workflow twice
+# (once for `push`, once for `pull_request`), running both jobs for the same
+# commit twice. Scope `push` to `main` so feature/PR branches build once,
+# through the `pull_request` event only.
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
+
+# One in-flight run per PR ref; a new push cancels the superseded PR run.
+# Pushes to main are not cancelled (their artifacts are kept).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
