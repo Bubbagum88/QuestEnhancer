@@ -1266,6 +1266,32 @@
           "preferenceDefault": false
         },
         {
+          "type": "header",
+          "label": "Privacy (forced flags)",
+          "hint": "These three invisible flags were forced on upstream with no switch. A read of the decompiled SystemUX shows what each does; now you choose."
+        },
+        {
+          "type": "switch",
+          "label": "Report as a trusted (employee) user",
+          "hint": "On, SystemUX tags this headset's \"people you may know\" telemetry as an employee event and runs an employee-only linked-account query, and the dock's debug bar tab (and Horizon's debug mode and crash reporter) turn on. Off stops the employee tag but hides the debug bar tab. Takes effect after Restart SystemUX.",
+          "preference": "report_trusted_user",
+          "preferenceDefault": true
+        },
+        {
+          "type": "switch",
+          "label": "Let every app use the VR camera",
+          "hint": "On, any app can read the VR (casting and passthrough) camera, not only the ones on Meta's allowlist, so casting and recording of sideloaded apps works. Off restores Meta's per-app allowlist. Takes effect after Restart SystemUX.",
+          "preference": "vr_camera_all_apps",
+          "preferenceDefault": true
+        },
+        {
+          "type": "switch",
+          "label": "Allow Meta health/fitness data upload",
+          "hint": "Off by default. On turns on the gate the fitness tracker checks before uploading your health and fitness activity to Meta's servers. There is no feature for you behind it; leave it off unless you want Meta's health sync. Takes effect after Restart SystemUX.",
+          "preference": "enable_health_data_upload",
+          "preferenceDefault": false
+        },
+        {
           "type": "switch",
           "label": "Store and Explore as system tiles",
           "hint": "Off by default. Library tiles for Store and Explore open Meta's old built-in panels instead of the apps, and skip download and update. Store 341 has no such panel, so with this on its tile does nothing. Takes effect after Restart SystemUX.",
